@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sbe:messageSchema xmlns:sbe="http://fixprotocol.io/2016/sbe"
+                   package="sample.marketdata"
+                   id="1"
+                   version="0"
+                   semanticVersion="1.0"
+                   description="Sample market data schema"
+                   byteOrder="littleEndian">
+    <types>
+        <composite name="messageHeader" description="Message identifiers and length of message root">
+            <type name="blockLength" primitiveType="uint16"/>
+            <type name="templateId" primitiveType="uint16"/>
+            <type name="schemaId" primitiveType="uint16"/>
+            <type name="version" primitiveType="uint16"/>
+        </composite>
+        <composite name="groupSizeEncoding" description="Repeating group dimensions">
+            <type name="blockLength" primitiveType="uint16"/>
+            <type name="numInGroup" primitiveType="uint16"/>
+        </composite>
+        <type name="Symbol" primitiveType="char" length="6"/>
+        <enum name="Side" encodingType="uint8">
+            <validValue name="BUY">0</validValue>
+            <validValue name="SELL">1</validValue>
+        </enum>
+    </types>
+    <sbe:message name="MarketData" id="1" description="Top of book with depth levels">
+        <field name="symbol" id="1" type="Symbol"/>
+        <field name="bid" id="2" type="double"/>
+        <field name="ask" id="3" type="double"/>
+        <field name="side" id="4" type="Side"/>
+        <group name="levels" id="5" dimensionType="groupSizeEncoding">
+            <field name="price" id="6" type="double"/>
+            <field name="qty" id="7" type="int64"/>
+        </group>
+    </sbe:message>
+    <sbe:message name="Heartbeat" id="2" description="Liveness">
+        <field name="ts" id="1" type="int64"/>
+    </sbe:message>
+</sbe:messageSchema>
