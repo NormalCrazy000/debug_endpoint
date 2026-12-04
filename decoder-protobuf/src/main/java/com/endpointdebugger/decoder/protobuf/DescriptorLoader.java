@@ -17,9 +17,14 @@ import java.util.Map;
 import java.util.Set;
 
 /** Loads message descriptors (keyed by full name, nested included) from .proto, .desc or .pb files. */
-final class DescriptorLoader {
+public final class DescriptorLoader {
 
     private DescriptorLoader() {}
+
+    /** Loads descriptors using the bundled protoc. */
+    public static Map<String, Descriptor> load(Path schema) throws SchemaException {
+        return load(schema, new ProtocRunner());
+    }
 
     static Map<String, Descriptor> load(Path schema, ProtocRunner runner) throws SchemaException {
         String name = schema.getFileName().toString().toLowerCase(Locale.ROOT);
