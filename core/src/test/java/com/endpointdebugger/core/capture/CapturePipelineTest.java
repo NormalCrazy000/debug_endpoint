@@ -18,9 +18,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -160,14 +160,26 @@ class CapturePipelineTest {
 
     @Test
     void errorInDecoderDoesNotStallDraining(@TempDir Path dir) throws Exception {
-        PayloadDecoder erroring = payload -> {
-            throw new AssertionError("fatal");
+        AtomicInteger calls = new AtomicInteger();
+        PayloadDecoder erroringFirst = payload -> {
+            if (calls.getAndIncrement() == 0) {
+                throw new AssertionError("fatal");
+            }
+            return new DecodeResult.Ok("T", DecodedNode.leaf("x", "int", "1"));
         };
-        ExecutorService pool = Executors.newFixedThreadPool(1);
-        pipeline = new CapturePipeline(router(dir, erroring), pool, 10, buffer);
-        pipeline.submit(raw(1));
-        await(() -> buffer.size() >= 1, pipeline::drain);
-        assertThat(buffer.size()).isEqualTo(1);
-        assertThat(buffer.snapshot().get(0).result()).isInstanceOf(DecodeResult.Failed.class);
+        pipeline = new CapturePipeline(router(dir, erroringFirst), Executors.newFixedThreadPool(1), 10, buffer);
+        for (long i = 1; i <= 3; i++) {
+            pipeline.submit(raw(i));
+        }
+        await(() -> buffer.size() >= 3, pipeline::drain);
+
+        List<CapturedMessage> got = buffer.snapshot();
+        assertThat(got).extracting(CapturedMessage::seq).containsExactly(1L, 2L, 3L);
+        assertThat(got.get(0).key()).isEqualTo("k");
+        assertThat(got.get(0).receivedAt()).isEqualTo(Instant.EPOCH);
+        assertThat(got.get(0).frames()).hasSize(2);
+        assertThat(got.get(0).result()).isInstanceOf(DecodeResult.Failed.class);
+        assertThat(((DecodeResult.Failed) got.get(0).result()).error()).contains("fatal");
+        assertThat(got.get(1).result()).isInstanceOf(DecodeResult.Ok.class);
     }
 }

@@ -47,8 +47,18 @@ public final class CapturePipeline implements AutoCloseable {
             dropped.incrementAndGet();
             return;
         }
-        pending.add(decodePool.submit(() ->
-                new CapturedMessage(raw.seq(), raw.receivedAt(), raw.key(), raw.frames(), router.decode(raw))));
+        pending.add(decodePool.submit(() -> decode(raw)));
+    }
+
+    /** Decodes on the pool; any Throwable (even an Error) becomes Failed so the message keeps its identity. */
+    private CapturedMessage decode(RawMessage raw) {
+        DecodeResult result;
+        try {
+            result = router.decode(raw);
+        } catch (Throwable t) {
+            result = new DecodeResult.Failed(t.toString());
+        }
+        return new CapturedMessage(raw.seq(), raw.receivedAt(), raw.key(), raw.frames(), result);
     }
 
     /**
@@ -70,7 +80,7 @@ public final class CapturePipeline implements AutoCloseable {
         try {
             return done.get();
         } catch (ExecutionException e) {
-            // The router catches RuntimeException, so this is an Error or similar; never stall draining.
+            // decode() catches Throwable, so this is a last resort; never stall draining.
             return failed(e.getCause() == null ? e : e.getCause());
         } catch (InterruptedException | RuntimeException e) {
             // RuntimeException covers CancellationException (pool shut down).
