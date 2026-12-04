@@ -5,6 +5,7 @@ import com.endpointdebugger.core.decode.SchemaException;
 import com.endpointdebugger.core.store.SchemaEntry;
 import java.util.ArrayList;
 import java.util.List;
+import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.scene.control.Button;
@@ -19,12 +20,14 @@ import javafx.scene.layout.VBox;
 /** Rows of topic prefix, format, schema and message type. */
 final class BindingsEditor extends VBox {
     private final DecoderRegistry decoders;
+    private final MessageTypeCache types;
     private final ObservableList<SchemaEntry> library;
     private final VBox rowBox = new VBox(4);
 
-    BindingsEditor(DecoderRegistry decoders, ObservableList<SchemaEntry> library) {
+    BindingsEditor(DecoderRegistry decoders, MessageTypeCache types, ObservableList<SchemaEntry> library) {
         super(4);
         this.decoders = decoders;
+        this.types = types;
         this.library = library;
         Button add = new Button("+ topic");
         add.setOnAction(e -> addRow(new ConnectionForm.Row("", "sbe", null, null)));
@@ -58,6 +61,12 @@ final class BindingsEditor extends VBox {
         private final ComboBox<String> format = new ComboBox<>();
         private final ComboBox<String> schema = new ComboBox<>();
         private final ComboBox<String> type = new ComboBox<>();
+        /** Bumped on every type refresh so a late background result for an older selection is ignored. */
+        private int typeGeneration;
+        /** Type to restore during construction, when setting the schema triggers the first refresh. */
+        private String pendingType;
+        /** The type to select once a background lookup finishes; null when not loading. */
+        private String loadingType;
         private final ListChangeListener<SchemaEntry> libraryListener = c -> {
             String keep = schema.getValue();
             refreshSchemas();
@@ -87,12 +96,17 @@ final class BindingsEditor extends VBox {
             format.valueProperty().addListener((o, a, b) -> {
                 schema.setValue(null);
                 refreshSchemas();
+                refreshTypes(null);
             });
-            schema.valueProperty().addListener((o, a, b) -> refreshTypes(null));
+            schema.valueProperty().addListener((o, a, b) -> refreshTypes(pendingType));
             library.addListener(libraryListener);
             refreshSchemas();
+            pendingType = initial.type();
             schema.setValue(initial.schemaName());
-            refreshTypes(initial.type());
+            if (initial.schemaName() == null) {
+                refreshTypes(initial.type());
+            }
+            pendingType = null;
         }
 
         private void refreshSchemas() {
@@ -101,6 +115,8 @@ final class BindingsEditor extends VBox {
         }
 
         private void refreshTypes(String wanted) {
+            int generation = ++typeGeneration;
+            loadingType = null;
             type.getItems().clear();
             type.setTooltip(null);
             if ("sbe".equals(format.getValue())) {
@@ -117,18 +133,53 @@ final class BindingsEditor extends VBox {
                 type.setValue(null);
                 return;
             }
-            try {
-                type.getItems().setAll(decoders.messageTypes(format.getValue(), entry.path()));
-                type.setValue(wanted);
-            } catch (SchemaException e) {
-                type.setValue(null);
-                type.setPromptText("(schema error)");
-                type.setTooltip(new Tooltip(e.getMessage()));
+            String fmt = format.getValue();
+            var cached = types.peek(fmt, entry.path());
+            if (cached.isPresent()) {
+                showTypes(cached.get(), wanted);
+                return;
             }
+            // protoc may be started for .proto files: keep it off the FX thread
+            type.setValue(null);
+            type.setDisable(true);
+            type.setPromptText("loading...");
+            loadingType = wanted;
+            Background.run(() -> {
+                try {
+                    List<String> found = types.get(fmt, entry.path());
+                    Platform.runLater(() -> {
+                        if (generation == typeGeneration) {
+                            type.setDisable(false);
+                            showTypes(found, wanted);
+                        }
+                    });
+                } catch (SchemaException e) {
+                    Platform.runLater(() -> {
+                        if (generation == typeGeneration) {
+                            type.setDisable(false);
+                            showTypeError(e.getMessage());
+                        }
+                    });
+                }
+            });
+        }
+
+        private void showTypes(List<String> found, String wanted) {
+            loadingType = null;
+            type.getItems().setAll(found);
+            type.setValue(wanted);
+        }
+
+        private void showTypeError(String message) {
+            loadingType = null;
+            type.setValue(null);
+            type.setPromptText("(schema error)");
+            type.setTooltip(new Tooltip(message));
         }
 
         ConnectionForm.Row toRow() {
-            return new ConnectionForm.Row(topic.getText(), format.getValue(), schema.getValue(), type.getValue());
+            return new ConnectionForm.Row(topic.getText(), format.getValue(), schema.getValue(),
+                    loadingType != null ? loadingType : type.getValue());
         }
     }
 }

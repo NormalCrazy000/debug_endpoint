@@ -33,6 +33,15 @@ public final class ConnectionForm {
     /** @throws IllegalArgumentException with a user-facing message when the input is incomplete */
     public static ConnectionConfig build(String name, String protocol, String host, String portText,
                                          List<Row> rows, List<SchemaEntry> library) {
+        return build(null, name, protocol, host, portText, rows, library);
+    }
+
+    /**
+     * As above, but keeps the options of {@code base} (the config the tab was opened with): the connection
+     * options, and for each row the decoder options of the base binding with the same topic and format.
+     */
+    public static ConnectionConfig build(ConnectionConfig base, String name, String protocol, String host,
+                                         String portText, List<Row> rows, List<SchemaEntry> library) {
         String h = host == null ? "" : host.trim();
         if (h.isEmpty()) {
             throw new IllegalArgumentException("host is empty");
@@ -59,10 +68,19 @@ public final class ConnectionForm {
             if (!sbe && (r.type() == null || r.type().isBlank())) {
                 throw new IllegalArgumentException("topic '" + topic + "': choose a message type");
             }
-            bindings.add(new TopicBinding(topic,
-                    new DecoderConfig(r.format(), schema.path(), sbe ? null : r.type(), Map.of())));
+            bindings.add(new TopicBinding(topic, new DecoderConfig(r.format(), schema.path(),
+                    sbe ? null : r.type(), decoderOptions(base, topic, r.format()))));
         }
-        return new ConnectionConfig(name, protocol, h, port, bindings, Map.of());
+        return new ConnectionConfig(name, protocol, h, port, bindings, base == null ? Map.of() : base.options());
+    }
+
+    private static Map<String, String> decoderOptions(ConnectionConfig base, String topic, String format) {
+        if (base == null) {
+            return Map.of();
+        }
+        return base.bindings().stream()
+                .filter(b -> b.topic().equals(topic) && b.decoder().format().equals(format))
+                .map(b -> b.decoder().options()).findFirst().orElse(Map.of());
     }
 
     /** Editor rows for a saved connection; a schema no longer in the library gets a null name. */

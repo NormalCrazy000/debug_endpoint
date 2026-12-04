@@ -64,7 +64,7 @@ Run the publisher (`--rate 1000`) and the app, add the two schemas, connect as d
 - Pause freezes the rows while msg/s keeps updating.
 - Save, restart the app, double-click the saved connection: the same bindings come back.
 - Closing the tab leaves no `zmq-sub-*` threads (`jcmd <pid> Thread.print | grep zmq-sub` is empty).
-- Restart the publisher with `--rate 20000`, `50000`, then `100000`. For 30 s at each rate, click rows and type in the filter: the UI should stay responsive, and received plus dropped should be about the publisher's sent count.
+- Restart the publisher with `--rate 20000`, `50000`, then `100000`. For 30 s at each rate, click rows and type in the filter: the UI should stay responsive, and received should be about the publisher's sent count (dropped is a subset of received).
 
 ## Layout
 

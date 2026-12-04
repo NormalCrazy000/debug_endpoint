@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import javafx.animation.KeyFrame;
+import javafx.application.Platform;
 import javafx.animation.Timeline;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -86,6 +87,10 @@ final class ConnectionTab extends Tab {
     private int shownCount = -1;
     private long shownLastSeq = -1;
     private boolean filterChanged;
+    private boolean restoring;
+    private boolean disposed;
+    private final DetailState detail = new DetailState();
+    private final ConnectionConfig base;
 
     ConnectionTab(ConnectionConfig initial, ProtocolRegistry protocols, DecoderRegistry decoders,
                   ConnectionStore store, ObservableList<SchemaEntry> library, Consumer<ConnectionConfig> onSaved) {
@@ -95,7 +100,8 @@ final class ConnectionTab extends Tab {
         this.library = library;
         this.onSaved = onSaved;
         this.name = initial.name();
-        this.bindings = new BindingsEditor(decoders, library);
+        this.base = initial;
+        this.bindings = new BindingsEditor(decoders, new MessageTypeCache(decoders::messageTypes), library);
         setText(name == null ? "New connection" : name);
 
         protocol.getItems().addAll(protocols.all());
@@ -203,7 +209,11 @@ final class ConnectionTab extends Tab {
         table.getColumns().addAll(List.of(time, topic, type, size));
         table.setItems(items);
         table.setPlaceholder(new Label("No messages"));
-        table.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> showDetail(b));
+        table.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> {
+            if (!restoring) {
+                showDetail(b);
+            }
+        });
     }
 
     private void doConnect() {
@@ -216,17 +226,32 @@ final class ConnectionTab extends Tab {
             return;
         }
         CaptureController c = new CaptureController(cfg, protocols, decoders, Clock.systemUTC());
-        try {
-            c.connect();
-        } catch (SchemaException e) {
+        // connect() builds the decoders and may run protoc: keep it off the FX thread
+        connect.setDisable(true);
+        connect.setText("Connecting...");
+        Background.run(() -> {
+            Throwable failure = null;
+            try {
+                c.connect();
+            } catch (SchemaException | RuntimeException e) {
+                failure = e;
+            }
+            Throwable failed = failure;
+            Platform.runLater(() -> finishConnect(c, failed));
+        });
+    }
+
+    private void finishConnect(CaptureController c, Throwable failure) {
+        connect.setDisable(false);
+        if (disposed || failure != null) {
             c.close();
-            error("Schema problem", e.getMessage());
+            connect.setText("Connect");
             connect.setSelected(false);
-            return;
-        } catch (RuntimeException e) {
-            c.close();
-            error("Cannot connect", String.valueOf(e.getMessage()));
-            connect.setSelected(false);
+            if (failure instanceof SchemaException) {
+                error("Schema problem", failure.getMessage());
+            } else if (failure != null) {
+                error("Cannot connect", String.valueOf(failure.getMessage()));
+            }
             return;
         }
         controller = c;
@@ -304,14 +329,25 @@ final class ConnectionTab extends Tab {
     private void replaceItems(List<CapturedMessage> rows) {
         CapturedMessage selected = table.getSelectionModel().getSelectedItem();
         boolean atBottom = atBottom();
-        items.setAll(rows);
-        if (selected != null) {
-            for (int i = 0; i < rows.size(); i++) {
-                if (rows.get(i).seq() == selected.seq()) {
-                    table.getSelectionModel().select(i);
-                    break;
+        // setAll clears the selection; ignore those events so the detail pane is not rebuilt each refresh
+        restoring = true;
+        boolean found = false;
+        try {
+            items.setAll(rows);
+            if (selected != null) {
+                for (int i = 0; i < rows.size(); i++) {
+                    if (rows.get(i).seq() == selected.seq()) {
+                        table.getSelectionModel().select(i);
+                        found = true;
+                        break;
+                    }
                 }
             }
+        } finally {
+            restoring = false;
+        }
+        if (selected != null && !found) {
+            showDetail(null);
         }
         if (atBottom && !rows.isEmpty()) {
             table.scrollTo(rows.size() - 1);
@@ -327,6 +363,9 @@ final class ConnectionTab extends Tab {
     }
 
     private void showDetail(CapturedMessage m) {
+        if (!detail.shouldRebuild(m == null ? null : m.seq())) {
+            return;
+        }
         if (m == null) {
             tree.setRoot(null);
             hex.clear();
@@ -361,7 +400,7 @@ final class ConnectionTab extends Tab {
         if (p == null) {
             throw new IllegalArgumentException("no protocol available");
         }
-        return ConnectionForm.build(name, p.id(), host.getText(), port.getText(), bindings.rows(), library);
+        return ConnectionForm.build(base, name, p.id(), host.getText(), port.getText(), bindings.rows(), library);
     }
 
     private void save() {
@@ -393,6 +432,7 @@ final class ConnectionTab extends Tab {
 
     /** Stops the refresh timer and closes the socket. Safe to call more than once. */
     void dispose() {
+        disposed = true;
         refresh.stop();
         if (controller != null) {
             controller.close();
