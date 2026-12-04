@@ -1,0 +1,25 @@
+syntax = "proto3";
+package sample;
+
+import "common.proto";
+
+enum Side {
+  SIDE_UNSPECIFIED = 0;
+  BUY = 1;
+  SELL = 2;
+}
+
+message Trade {
+  string symbol = 1;
+  double price = 2;
+  int64 qty = 3;
+  Side side = 4;
+  repeated Fill fills = 5;
+  sample.common.Money fee = 6;
+  bytes raw = 7;
+
+  message Fill {
+    double price = 1;
+    int64 qty = 2;
+  }
+}
