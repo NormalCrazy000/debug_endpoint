@@ -177,6 +177,9 @@ final class TreeBuildingTokenListener implements TokenListener {
 
     @Override
     public void onVarData(Token fieldToken, DirectBuffer buffer, int index, int length, Token typeToken) {
+        if (length < 0 || index < 0 || (long) index + length > buffer.capacity()) {
+            throw new IllegalStateException("invalid var data length " + length + " at offset " + index);
+        }
         byte[] bytes = new byte[length];
         buffer.getBytes(index, bytes);
         String characterEncoding = typeToken.encoding().characterEncoding();

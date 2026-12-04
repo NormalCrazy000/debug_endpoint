@@ -134,6 +134,60 @@ class SbeDecoderTest {
         assertThat(new SbeDecoderFactory().messageTypes(schema)).containsExactlyInAnyOrder("MarketData", "Heartbeat");
     }
 
+    private static final String VAR_DATA_SCHEMA = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <sbe:messageSchema xmlns:sbe="http://fixprotocol.io/2016/sbe" package="sample.vardata"
+                               id="2" version="0" byteOrder="littleEndian">
+                <types>
+                    <composite name="messageHeader">
+                        <type name="blockLength" primitiveType="uint16"/>
+                        <type name="templateId" primitiveType="uint16"/>
+                        <type name="schemaId" primitiveType="uint16"/>
+                        <type name="version" primitiveType="uint16"/>
+                    </composite>
+                    <composite name="varStringEncoding">
+                        <type name="length" primitiveType="uint32" maxValue="1073741824"/>
+                        <type name="varData" primitiveType="uint8" length="0" characterEncoding="UTF-8"/>
+                    </composite>
+                </types>
+                <sbe:message name="Note" id="1">
+                    <field name="seq" id="1" type="int64"/>
+                    <data name="text" id="2" type="varStringEncoding"/>
+                </sbe:message>
+            </sbe:messageSchema>
+            """;
+
+    private static PayloadDecoder varDataDecoder() throws Exception {
+        Path file = Files.createTempFile("vardata-schema", ".xml");
+        try {
+            Files.writeString(file, VAR_DATA_SCHEMA);
+            return new SbeDecoderFactory().create(new DecoderConfig("sbe", file.toString(), null, Map.of()));
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    private static byte[] noteBytes(long declaredLength, String text) {
+        byte[] t = text.getBytes(StandardCharsets.UTF_8);
+        ByteBuffer b = header(8 + 8 + 4 + t.length, 8, 1);
+        b.putShort(4, (short) 2);
+        b.position(8).putLong(7).putInt((int) declaredLength).put(t);
+        return b.array();
+    }
+
+    @Test
+    void decodesVarDataAsString() throws Exception {
+        DecodeResult result = varDataDecoder().decode(noteBytes(5, "hello"));
+        assertThat(result).isInstanceOf(DecodeResult.Ok.class);
+        assertThat(values(((DecodeResult.Ok) result).root(), "text")).containsExactly("hello");
+    }
+
+    @Test
+    void corruptVarDataLengthFailsWithoutAllocating() throws Exception {
+        DecodeResult result = varDataDecoder().decode(noteBytes(0x7FFFFFF0L, "hello"));
+        assertThat(result).isInstanceOf(DecodeResult.Failed.class);
+    }
+
     @Test
     void registeredViaServiceLoader() {
         assertThat(DecoderRegistry.loadFromServiceLoader().formats()).contains("sbe");
