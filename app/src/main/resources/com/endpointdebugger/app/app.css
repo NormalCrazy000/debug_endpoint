@@ -1,0 +1,8 @@
+.text-field.invalid {
+    -fx-border-color: #d32f2f;
+    -fx-border-width: 2;
+}
+
+.hex, .hex .content {
+    -fx-font-family: "Monospaced";
+}

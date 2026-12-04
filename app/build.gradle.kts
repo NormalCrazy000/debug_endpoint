@@ -27,3 +27,13 @@ application {
 tasks.test {
     jvmArgs(agronaExport)
 }
+
+// Manual end-to-end probe against a running demo publisher; see ThroughputProbe
+tasks.register<JavaExec>("throughputProbe") {
+    group = "verification"
+    description = "Subscribes to a running demo publisher and prints counters (args: port seconds)"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass = "com.endpointdebugger.app.ThroughputProbe"
+    jvmArgs(agronaExport)
+    workingDir = rootProject.projectDir
+}
