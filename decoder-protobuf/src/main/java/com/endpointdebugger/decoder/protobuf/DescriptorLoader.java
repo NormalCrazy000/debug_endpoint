@@ -9,9 +9,12 @@ import com.google.protobuf.Descriptors.FileDescriptor;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /** Loads message descriptors (keyed by full name, nested included) from .proto, .desc or .pb files. */
 final class DescriptorLoader {
@@ -33,28 +36,53 @@ final class DescriptorLoader {
         return build(set);
     }
 
-    /** Files in a descriptor set are in dependency order, so each file's imports are already built. */
+    /** Builds files recursively from their imports, so any order and diamond imports work. */
     private static Map<String, Descriptor> build(FileDescriptorSet set) throws SchemaException {
-        Map<String, FileDescriptor> files = new LinkedHashMap<>();
-        Map<String, Descriptor> result = new LinkedHashMap<>();
+        Map<String, FileDescriptorProto> protos = new HashMap<>();
         for (FileDescriptorProto proto : set.getFileList()) {
-            FileDescriptor[] deps = new FileDescriptor[proto.getDependencyCount()];
-            for (int i = 0; i < deps.length; i++) {
-                deps[i] = files.get(proto.getDependency(i));
-                if (deps[i] == null) {
-                    throw new SchemaException(
-                            "missing dependency " + proto.getDependency(i) + " for " + proto.getName());
-                }
-            }
-            try {
-                FileDescriptor fd = FileDescriptor.buildFrom(proto, deps);
-                files.put(proto.getName(), fd);
-                fd.getMessageTypes().forEach(m -> addWithNested(m, result));
-            } catch (DescriptorValidationException e) {
-                throw new SchemaException("invalid descriptor " + proto.getName() + ": " + e.getMessage(), e);
-            }
+            protos.put(proto.getName(), proto);
+        }
+        Map<String, FileDescriptor> built = new LinkedHashMap<>();
+        Set<String> inProgress = new HashSet<>();
+        for (FileDescriptorProto proto : set.getFileList()) {
+            buildFile(proto.getName(), protos, built, inProgress);
+        }
+        Map<String, Descriptor> result = new LinkedHashMap<>();
+        for (FileDescriptor fd : built.values()) {
+            fd.getMessageTypes().forEach(m -> addWithNested(m, result));
         }
         return result;
+    }
+
+    private static FileDescriptor buildFile(
+            String name,
+            Map<String, FileDescriptorProto> protos,
+            Map<String, FileDescriptor> built,
+            Set<String> inProgress)
+            throws SchemaException {
+        FileDescriptor done = built.get(name);
+        if (done != null) {
+            return done;
+        }
+        FileDescriptorProto proto = protos.get(name);
+        if (proto == null) {
+            throw new SchemaException("missing dependency " + name);
+        }
+        if (!inProgress.add(name)) {
+            throw new SchemaException("circular import involving " + name);
+        }
+        FileDescriptor[] deps = new FileDescriptor[proto.getDependencyCount()];
+        for (int i = 0; i < deps.length; i++) {
+            deps[i] = buildFile(proto.getDependency(i), protos, built, inProgress);
+        }
+        try {
+            FileDescriptor fd = FileDescriptor.buildFrom(proto, deps);
+            built.put(name, fd);
+            inProgress.remove(name);
+            return fd;
+        } catch (DescriptorValidationException e) {
+            throw new SchemaException("invalid descriptor " + name + ": " + e.getMessage(), e);
+        }
     }
 
     private static void addWithNested(Descriptor d, Map<String, Descriptor> out) {

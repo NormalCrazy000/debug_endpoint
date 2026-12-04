@@ -66,7 +66,15 @@ class ProtobufDecoder implements PayloadDecoder {
             case MESSAGE -> toGroup(name, (Message) value);
             case ENUM -> DecodedNode.leaf(name, typeName(f), ((EnumValueDescriptor) value).getName());
             case BYTE_STRING -> DecodedNode.leaf(name, "bytes", hex((ByteString) value));
-            default -> DecodedNode.leaf(name, typeName(f), String.valueOf(value));
+            default -> DecodedNode.leaf(name, typeName(f), scalar(f, value));
+        };
+    }
+
+    private static String scalar(FieldDescriptor f, Object value) {
+        return switch (f.getType()) {
+            case UINT32, FIXED32 -> Integer.toUnsignedString((Integer) value);
+            case UINT64, FIXED64 -> Long.toUnsignedString((Long) value);
+            default -> String.valueOf(value);
         };
     }
 

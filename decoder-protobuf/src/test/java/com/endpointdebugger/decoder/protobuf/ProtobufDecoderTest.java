@@ -145,4 +145,38 @@ class ProtobufDecoderTest {
                 .isInstanceOf(SchemaException.class)
                 .hasMessage("protobuf binding needs a message type");
     }
+
+    @Test
+    void loadsOutOfOrderDescriptorSet() throws Exception {
+        var set = runner.compile(trade);
+        var reversed = com.google.protobuf.DescriptorProtos.FileDescriptorSet.newBuilder();
+        for (int i = set.getFileCount() - 1; i >= 0; i--) {
+            reversed.addFile(set.getFile(i));
+        }
+        Path desc = tmp.resolve("rev.desc");
+        Files.write(desc, reversed.build().toByteArray());
+        assertThat(DescriptorLoader.load(desc, runner)).containsKeys("sample.Trade", "sample.common.Money");
+    }
+
+    @Test
+    void unsignedValuesAreNotShownNegative() throws Exception {
+        Path proto = tmp.resolve("u.proto");
+        Files.writeString(proto, "syntax = \"proto3\";\nmessage U { uint64 a = 1; fixed64 b = 2; uint32 c = 3; fixed32 d = 4; }\n");
+        var f = new ProtobufDecoderFactory(runner);
+        var dec = f.create(new DecoderConfig("protobuf", proto.toString(), "U", Map.of()));
+        byte[] ff8 = new byte[8];
+        java.util.Arrays.fill(ff8, (byte) 0xff);
+        var out = new java.io.ByteArrayOutputStream();
+        out.write(new byte[] {0x08, (byte) 0xff, (byte) 0xff, (byte) 0xff, (byte) 0xff, (byte) 0xff, (byte) 0xff, (byte) 0xff, (byte) 0xff, (byte) 0xff, 0x01});
+        out.write(0x11);
+        out.write(ff8);
+        out.write(new byte[] {0x18, (byte) 0xff, (byte) 0xff, (byte) 0xff, (byte) 0xff, 0x0f});
+        out.write(0x25);
+        out.write(new byte[] {(byte) 0xff, (byte) 0xff, (byte) 0xff, (byte) 0xff});
+        var root = ((DecodeResult.Ok) dec.decode(out.toByteArray())).root();
+        assertThat(single(root, "a")).isEqualTo("18446744073709551615");
+        assertThat(single(root, "b")).isEqualTo("18446744073709551615");
+        assertThat(single(root, "c")).isEqualTo("4294967295");
+        assertThat(single(root, "d")).isEqualTo("4294967295");
+    }
 }
