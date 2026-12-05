@@ -18,31 +18,53 @@ import org.zeromq.ZMQ;
 import org.zeromq.ZMQException;
 
 /**
- * Manual end-to-end test publisher. Binds a ZeroMQ PUB and sends, alternately, an SBE {@code Quote} on
- * {@code md.quote.<SYMBOL>} and a Protobuf {@code manualtest.Order} on {@code orders.<SYMBOL>}, always as two
- * frames (topic, bare payload). Every value is a function of the sequence number i, so what the app shows can be
- * checked against the README and the console log.
+ * Manual end-to-end test publisher. Binds a ZeroMQ PUB and sends an SBE {@code Quote} on
+ * {@code md.quote.<SYMBOL>} and/or a Protobuf {@code manualtest.Order} on {@code orders.<SYMBOL>}, always as two
+ * frames (topic, bare payload). {@code --format} picks one format per channel ({@code sbe}, {@code protobuf}) or
+ * alternates them ({@code both}, the default). Every value is a function of the sequence number i, so what the
+ * app shows can be checked against the README and the console log.
  */
 public final class ManualPublisher {
 
     private static final String USAGE = "usage: ManualPublisher [--port <1-65535>] [--rate <msgs/s>]"
-            + "  (defaults: 5557, 10)";
+            + " [--format sbe|protobuf|both]  (defaults: 5557, 10, both)";
     static final String[] SYMBOLS = {"EURUSD", "GBPUSD", "USDJPY"};
 
+    /** Which messages to send: only Quotes, only Orders, or both alternately. */
+    enum Format {
+        SBE, PROTOBUF, BOTH;
+
+        static Format parse(String s) {
+            return switch (s) {
+                case "sbe" -> SBE;
+                case "protobuf" -> PROTOBUF;
+                case "both" -> BOTH;
+                default -> throw new IllegalArgumentException("format must be sbe, protobuf or both: " + s);
+            };
+        }
+    }
+
+    private final Format format;
     private final ExpandableArrayBuffer sbeBuffer = new ExpandableArrayBuffer(256);
     private final MessageHeaderEncoder header = new MessageHeaderEncoder();
     private final QuoteEncoder quote = new QuoteEncoder();
     private String lastQuote = "-";
     private String lastOrder = "-";
 
+    ManualPublisher(Format format) {
+        this.format = format;
+    }
+
     public static void main(String[] args) {
         int port = 5557;
         int rate = 10;
+        Format format = Format.BOTH;
         try {
             for (int a = 0; a < args.length; a++) {
                 switch (args[a]) {
                     case "--port" -> port = Integer.parseInt(value(args, ++a));
                     case "--rate" -> rate = Integer.parseInt(value(args, ++a));
+                    case "--format" -> format = Format.parse(value(args, ++a));
                     default -> throw new IllegalArgumentException("unknown argument " + args[a]);
                 }
             }
@@ -58,7 +80,7 @@ public final class ManualPublisher {
             System.exit(2);
             return;
         }
-        System.exit(new ManualPublisher().run(port, rate));
+        System.exit(new ManualPublisher(format).run(port, rate));
     }
 
     private static String value(String[] args, int index) {
@@ -94,9 +116,13 @@ public final class ManualPublisher {
                 Runtime.getRuntime().removeShutdownHook(hook);
                 return 1;
             }
+            String topics = switch (format) {
+                case SBE -> "only md.quote.<SYMBOL> = SBE Quote";
+                case PROTOBUF -> "only orders.<SYMBOL> = Protobuf manualtest.Order";
+                case BOTH -> "md.quote.<SYMBOL> = SBE Quote, orders.<SYMBOL> = Protobuf manualtest.Order";
+            };
             System.out.println("publishing on tcp://*:" + port + " at " + rate + " msg/s"
-                    + " (topics md.quote.<SYMBOL> = SBE Quote, orders.<SYMBOL> = Protobuf manualtest.Order)."
-                    + " Ctrl-C to stop");
+                    + " (format " + format.name().toLowerCase() + ": " + topics + "). Ctrl-C to stop");
             publishLoop(pub, rate, running);
         } // closing the context closes the socket
         System.out.println("stopped");
@@ -115,7 +141,9 @@ public final class ManualPublisher {
                 send(pub, sent);
                 sent++;
                 if (sent % rate == 0) { // about once a second
-                    System.out.println("sent " + sent + " | last quote: " + lastQuote + " | last order: " + lastOrder);
+                    System.out.println("sent " + sent
+                            + (format != Format.PROTOBUF ? " | last quote: " + lastQuote : "")
+                            + (format != Format.SBE ? " | last order: " + lastOrder : ""));
                 }
             }
             LockSupport.parkNanos(1_000_000L);
@@ -123,8 +151,13 @@ public final class ManualPublisher {
     }
 
     private void send(ZMQ.Socket pub, long i) {
+        boolean sendQuote = switch (format) {
+            case SBE -> true;
+            case PROTOBUF -> false;
+            case BOTH -> i % 2 == 0;
+        };
         String symbol = symbol(i);
-        if (i % 2 == 0) {
+        if (sendQuote) {
             pub.sendMore(("md.quote." + symbol).getBytes(StandardCharsets.UTF_8));
             pub.send(encodeQuote(i, symbol));
         } else {
@@ -133,9 +166,13 @@ public final class ManualPublisher {
         }
     }
 
-    /** The symbol for message i: each consecutive Quote/Order pair shares one symbol, cycling over SYMBOLS. */
-    static String symbol(long i) {
-        return SYMBOLS[(int) ((i / 2) % SYMBOLS.length)];
+    /**
+     * The symbol for message i, cycling over SYMBOLS. With both formats each consecutive Quote/Order pair shares
+     * one symbol; with a single format every message moves to the next symbol.
+     */
+    String symbol(long i) {
+        long step = format == Format.BOTH ? i / 2 : i;
+        return SYMBOLS[(int) (step % SYMBOLS.length)];
     }
 
     static double bid(long i) {
