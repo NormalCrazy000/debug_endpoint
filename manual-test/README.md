@@ -67,6 +67,10 @@ Gli schemi si registrano una volta sola, nella colonna di sinistra. Il pulsante 
 
 Nella lista `Schemas` devi vedere `quote.xml  (sbe)` e `order.proto  (protobuf)`. L'app ricorda la libreria anche dopo la chiusura, quindi questo passo non va ripetuto.
 
+> **Se nella lista ci sono altri schemi**, per esempio `market-data.xml` o `trade.proto` del demo di sviluppo, nei menu delle righe compariranno anche loro. Per questo test scegli sempre e solo `quote.xml` e `order.proto`. Se vuoi toglierli: tasto destro sullo schema nella lista `Schemas` → `Remove`.
+>
+> Lo stesso vale per la lista `Connections`: se c'è una connessione salvata da un tentativo precedente (per esempio sulla porta 5556 o con il topic `prices.`), non riaprirla per questo test. Crea quella nuova del passo 4, oppure cancellala con tasto destro → `Delete`.
+
 ### 4. Crea la connessione
 
 Premi `+ New connection` in alto. Si apre una scheda con:
@@ -167,7 +171,7 @@ Esempio, verificato con i decoder dell'app:
 
 **Il menu schema della riga è vuoto.**
 Causa: nessuno schema di quel formato è registrato nella libreria. Il menu mostra solo gli schemi registrati con `+ Add`, filtrati per formato (`sbe` → `.xml`, `protobuf` → `.proto`).
-Cosa fare: passo 3, `+ Add` in fondo alla colonna di sinistra. Controlla anche il formato della riga: con `sbe` vedi solo `quote.xml`, con `protobuf` solo `order.proto`.
+Cosa fare: passo 3, `+ Add` in fondo alla colonna di sinistra. Controlla anche il formato della riga: con `sbe` il menu mostra gli schemi `.xml` registrati (deve esserci `quote.xml`), con `protobuf` quelli `.proto` (deve esserci `order.proto`). Se compaiono anche altri schemi, come `market-data.xml` o `trade.proto` del demo, ignorali.
 
 **Tutte le righe hanno ⚠ e l'errore dice `IndexOutOfBoundsException: Range [...] out of bounds`, oppure `unknown templateId`.**
 Causa: lo schema associato al topic non è quello con cui il publisher codifica i messaggi. Esempio tipico: il topic `prices.EUR` del `demo-publisher` (porta 5556) associato a `quote.xml` di questa guida. I due schemi hanno entrambi un messaggio con templateId 1, quindi il decoder legge un `MarketData` come se fosse un `Quote` e va oltre la fine del messaggio.
