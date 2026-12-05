@@ -214,6 +214,10 @@ Devi vedere solo righe `manualtest.Order` su `orders.EURUSD`, `orders.GBPUSD`, `
 
 Con la stessa riga a topic vuoto riavvia il publisher **senza** `--format` (cioè `both`). Metà delle righe avrà ⚠: un canale con due formati non si può leggere con un solo schema. Vedi la voce corrispondente in [Problemi comuni](#problemi-comuni).
 
+**Tornare al test principale**
+
+Riavvia il publisher **senza** `--format` e rimetti le due righe del passo 4 (`md.quote.` e `orders.`). Se avevi salvato la connessione `manual-test`, non premere `Save` mentre hai la riga a topic vuoto, altrimenti la sovrascrivi: per il test con topic vuoto, se vuoi salvarlo, usa un nome diverso, per esempio `manual-test-vuoto`.
+
 ## Problemi comuni
 
 **Il menu schema della riga è vuoto.**
@@ -223,6 +227,7 @@ Cosa fare: passo 3, `+ Add` in fondo alla colonna di sinistra. Controlla anche i
 **Tutte le righe hanno ⚠ e l'errore dice `IndexOutOfBoundsException: Range [...] out of bounds`, oppure `unknown templateId`.**
 Causa: lo schema associato al topic non è quello con cui il publisher codifica i messaggi. Esempio tipico: il topic `prices.EUR` del `demo-publisher` (porta 5556) associato a `quote.xml` di questa guida. I due schemi hanno entrambi un messaggio con templateId 1, quindi il decoder legge un `MarketData` come se fosse un `Quote` e va oltre la fine del messaggio.
 Cosa fare: usa solo la configurazione della tabella "In breve": porta `5557`, `md.quote.` → `quote.xml`, `orders.` → `order.proto`.
+Nel [test con topic vuoto](#test-con-topic-vuoto) la causa tipica è un'altra: il formato della riga non è quello del publisher (per esempio riga `sbe` con publisher avviato con `--format protobuf`; in quel caso l'errore può anche essere `invalid protobuf for manualtest.Order: …`). Lì il formato della riga deve essere lo stesso del `--format` del publisher.
 
 **Con il topic vuoto, metà delle righe ha ⚠: `unknown templateId <numero>` (riga `sbe`) oppure `invalid protobuf for manualtest.Order: Protocol message tag had invalid wire type.` (riga `protobuf`).**
 Causa: il publisher manda entrambi i formati (`--format both`, il default), ma una riga a topic vuoto decodifica tutto con un solo schema: i messaggi dell'altro formato non si possono leggere.
