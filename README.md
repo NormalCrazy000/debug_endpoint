@@ -96,3 +96,7 @@ These go beyond the manual test and use the demo publisher:
 - Restart the publisher with `--rate 20000`, `50000`, then `100000`. For 30 s at each rate, click rows and type in the filter:
   - the UI should stay responsive;
   - received should be about the publisher's sent count (dropped is a subset of received).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
