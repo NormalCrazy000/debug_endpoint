@@ -109,7 +109,10 @@ final class Sidebar extends VBox {
             new Alert(Alert.AlertType.ERROR, "Unsupported schema file: " + file.getName()).showAndWait();
             return;
         }
-        schemaLibrary.add(new SchemaEntry(file.getName(), format.get(), file.getAbsolutePath()));
-        reload();
+        Optional<String> name = SchemaNaming.nameFor(file.toPath(), schemaLibrary.list());
+        if (name.isPresent()) {
+            schemaLibrary.add(new SchemaEntry(name.get(), format.get(), file.getAbsolutePath()));
+            reload();
+        }
     }
 }

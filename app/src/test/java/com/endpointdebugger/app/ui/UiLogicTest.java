@@ -56,4 +56,21 @@ class UiLogicTest {
         cache.get("protobuf", f.toString());
         assertThat(calls).hasValue(2);
     }
+
+    @Test
+    void typeIsKeptAcrossSchemaReset() {
+        assertThat(ConnectionForm.typeToKeep(null, "sample.Trade")).isEqualTo("sample.Trade");
+        assertThat(ConnectionForm.typeToKeep("sample.Quote", null)).isEqualTo("sample.Quote");
+        assertThat(ConnectionForm.typeToKeep(null, null)).isNull();
+    }
+
+    @Test
+    void schemaNamesAreDisambiguated() {
+        List<SchemaEntry> lib = List.of(new SchemaEntry("common.proto", "protobuf", "/a/x/common.proto"));
+        assertThat(SchemaNaming.nameFor(Path.of("/a/x/common.proto"), lib)).isEmpty();
+        assertThat(SchemaNaming.nameFor(Path.of("/a/y/trade.proto"), lib)).contains("trade.proto");
+        assertThat(SchemaNaming.nameFor(Path.of("/b/y/common.proto"), lib)).contains("common.proto (y)");
+        List<SchemaEntry> lib2 = List.of(lib.get(0), new SchemaEntry("common.proto (y)", "protobuf", "/b/y/common.proto"));
+        assertThat(SchemaNaming.nameFor(Path.of("/c/y/common.proto"), lib2)).contains("common.proto (y) 2");
+    }
 }

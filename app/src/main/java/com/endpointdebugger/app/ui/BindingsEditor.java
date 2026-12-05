@@ -69,9 +69,16 @@ final class BindingsEditor extends VBox {
         private String loadingType;
         private final ListChangeListener<SchemaEntry> libraryListener = c -> {
             String keep = schema.getValue();
-            refreshSchemas();
-            if (keep != null && schema.getItems().contains(keep)) {
-                schema.setValue(keep);
+            // resetting the items clears the schema, which would clear the type: carry it across
+            String keepType = ConnectionForm.typeToKeep(loadingType, type.getValue());
+            pendingType = keepType;
+            try {
+                refreshSchemas();
+                if (keep != null && schema.getItems().contains(keep)) {
+                    schema.setValue(keep);
+                }
+            } finally {
+                pendingType = null;
             }
         };
 

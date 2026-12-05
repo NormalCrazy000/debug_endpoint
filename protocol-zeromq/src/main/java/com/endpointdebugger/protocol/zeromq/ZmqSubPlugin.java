@@ -19,6 +19,11 @@ public final class ZmqSubPlugin implements ProtocolPlugin {
     }
 
     @Override
+    public String endpointPrefix() {
+        return "tcp://";
+    }
+
+    @Override
     public Session open(ConnectionConfig cfg, Consumer<RawMessage> sink) {
         return new ZmqSubSession(cfg, sink);
     }

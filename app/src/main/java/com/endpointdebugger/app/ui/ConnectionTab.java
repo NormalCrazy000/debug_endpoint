@@ -121,7 +121,9 @@ final class ConnectionTab extends Tab {
         host.setText(initial.host());
         port.setText(String.valueOf(initial.port()));
         port.setPrefColumnCount(5);
-        bindings.setRows(ConnectionForm.rowsOf(initial, library));
+        List<ConnectionForm.Row> initialRows = ConnectionForm.rowsOf(initial, library);
+        // a connection needs at least one topic; an empty topic subscribes to everything
+        bindings.setRows(initialRows.isEmpty() ? List.of(new ConnectionForm.Row("", "sbe", null, null)) : initialRows);
 
         buildContent();
         refresh.setCycleCount(Timeline.INDEFINITE);
@@ -138,7 +140,7 @@ final class ConnectionTab extends Tab {
         });
         Button save = new Button("Save");
         save.setOnAction(e -> save());
-        HBox top = new HBox(8, protocol, new Label("tcp://"), host, new Label(":"), port, connect, save);
+        HBox top = new HBox(8, protocol, new Label(endpointPrefix()), host, new Label(":"), port, connect, save);
         top.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
 
         filter.setPromptText("filter, e.g. symbol = EURUSD");
@@ -190,6 +192,11 @@ final class ConnectionTab extends Tab {
         setContent(root);
     }
 
+    private String endpointPrefix() {
+        ProtocolPlugin p = protocol.getValue();
+        return p == null ? "" : p.endpointPrefix();
+    }
+
     private void buildTable() {
         TableColumn<CapturedMessage, String> time = new TableColumn<>("Time");
         time.setCellValueFactory(c -> new SimpleStringProperty(
@@ -206,6 +213,8 @@ final class ConnectionTab extends Tab {
         topic.setPrefWidth(150);
         type.setPrefWidth(420);
         size.setPrefWidth(80);
+        // sorting would reorder rows under the selection restore, which matches rows by position
+        List.of(time, topic, type, size).forEach(c -> c.setSortable(false));
         table.getColumns().addAll(List.of(time, topic, type, size));
         table.setItems(items);
         table.setPlaceholder(new Label("No messages"));
@@ -311,7 +320,8 @@ final class ConnectionTab extends Tab {
         ViewSnapshot v = controller.view();
         rate.setText(String.format("%,.0f msg/s", v.ratePerSecond()));
         dropped.setText("dropped: " + v.dropped());
-        status.setText(v.status());
+        String err = v.sessionInfo().get("error");
+        status.setText(err == null ? v.status() : "error: " + err);
         String h = v.sessionInfo().get("RCVHWM");
         hwm.setText(h == null ? "" : "RCVHWM " + h);
 

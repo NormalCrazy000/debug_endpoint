@@ -40,11 +40,11 @@ class ConnectionFormTest {
 
     @Test
     void rejectsBadInput() {
-        assertThatThrownBy(() -> ConnectionForm.build("n", "p", "h", "abc", List.of(), LIBRARY))
+        assertThatThrownBy(() -> ConnectionForm.build("n", "p", "h", "abc", List.of(new ConnectionForm.Row("", "sbe", "market-data.xml", null)), LIBRARY))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("port");
-        assertThatThrownBy(() -> ConnectionForm.build("n", "p", "h", "70000", List.of(), LIBRARY))
+        assertThatThrownBy(() -> ConnectionForm.build("n", "p", "h", "70000", List.of(new ConnectionForm.Row("", "sbe", "market-data.xml", null)), LIBRARY))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("port");
-        assertThatThrownBy(() -> ConnectionForm.build("n", "p", " ", "1", List.of(), LIBRARY))
+        assertThatThrownBy(() -> ConnectionForm.build("n", "p", " ", "1", List.of(new ConnectionForm.Row("", "sbe", "market-data.xml", null)), LIBRARY))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("host");
         assertThatThrownBy(() -> ConnectionForm.build("n", "p", "h", "1",
                 List.of(new ConnectionForm.Row("t", "sbe", null, null)), LIBRARY))
@@ -52,5 +52,12 @@ class ConnectionFormTest {
         assertThatThrownBy(() -> ConnectionForm.build("n", "p", "h", "1",
                 List.of(new ConnectionForm.Row("t", "protobuf", "trade.proto", null)), LIBRARY))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("message type");
+    }
+
+    @Test
+    void rejectsZeroTopicRows() {
+        assertThatThrownBy(() -> ConnectionForm.build("n", "p", "h", "1", List.of(), LIBRARY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("add at least one topic (an empty topic means everything)");
     }
 }

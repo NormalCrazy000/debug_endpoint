@@ -10,5 +10,10 @@ public interface ProtocolPlugin {
 
     String displayName();
 
+    /** Text shown before the host in the connection bar, such as {@code tcp://}; empty by default. */
+    default String endpointPrefix() {
+        return "";
+    }
+
     Session open(ConnectionConfig cfg, Consumer<RawMessage> sink);
 }

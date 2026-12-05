@@ -2,7 +2,9 @@
 
 A Postman-like desktop tool (JavaFX) for debugging ZeroMQ endpoints. It subscribes to a SUB endpoint, decodes each message with a schema you load at runtime (SBE `.xml`, Protobuf `.proto`/`.desc`/`.pb`) and shows the decoded tree plus a hex dump. No compile step is needed to inspect a new message type, and no installed `protoc` is required.
 
-Requirements: Java 17 and the bundled Gradle wrapper (nothing else).
+Requirements: JDK 17 and the bundled Gradle wrapper. The first build needs network access to services.gradle.org, Maven Central and the Gradle Plugin Portal.
+
+Running outside Gradle (from an IDE or plain `java`) needs `--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED`, or SBE decoding fails.
 
 ## Run the app
 

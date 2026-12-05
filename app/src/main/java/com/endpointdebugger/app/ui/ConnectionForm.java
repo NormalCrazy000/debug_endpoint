@@ -55,6 +55,9 @@ public final class ConnectionForm {
         if (port < 1 || port > 65535) {
             throw new IllegalArgumentException("port must be a number from 1 to 65535");
         }
+        if (rows.isEmpty()) {
+            throw new IllegalArgumentException("add at least one topic (an empty topic means everything)");
+        }
         List<TopicBinding> bindings = new ArrayList<>();
         for (Row r : rows) {
             String topic = r.topic() == null ? "" : r.topic();
@@ -72,6 +75,11 @@ public final class ConnectionForm {
                     sbe ? null : r.type(), decoderOptions(base, topic, r.format()))));
         }
         return new ConnectionConfig(name, protocol, h, port, bindings, base == null ? Map.of() : base.options());
+    }
+
+    /** The message type a row keeps across a schema re-set: the one still loading, else the selected one. */
+    static String typeToKeep(String loadingType, String currentType) {
+        return loadingType != null ? loadingType : currentType;
     }
 
     private static Map<String, String> decoderOptions(ConnectionConfig base, String topic, String format) {
