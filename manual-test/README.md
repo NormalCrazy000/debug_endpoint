@@ -104,7 +104,7 @@ Worked example, checked against the app's decoders while this kit was built:
 - [ ] Both kinds of row arrive: `Quote` on `md.quote.*` and `manualtest.Order` on `orders.*`. No row has the warning sign.
 - [ ] A Quote's fields match the table for its `quoteId`, including both `levels` entries and `venue = LMAX`.
 - [ ] An Order's fields match the table for its `order_id`, including the nested `trader`, both `tags` and `created_at`.
-- [ ] The publisher's console line shows the same last `quoteId`/`orderId` values as the newest rows.
+- [ ] Pick a console line (`sent N | last quote: quoteId=… | last order: orderId=…`) and find the rows with that `quoteId` and `order_id`. Symbol, bid, ask, side and quantity match the console line. Pause first, so the rows stop moving; at 10 msg/s the newest rows are usually a few messages past the last console line.
 - [ ] The hex pane shows two frames: the topic text, then the payload.
 - [ ] Filters:
   - `symbol = GBPUSD`: only GBPUSD rows, both kinds.
