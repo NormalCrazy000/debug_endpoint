@@ -39,6 +39,9 @@ class ProtobufDecoder implements PayloadDecoder {
     private static DecodedNode toGroup(String name, Message msg) {
         List<DecodedNode> children = new ArrayList<>();
         for (FieldDescriptor f : msg.getDescriptorForType().getFields()) {
+            if (!f.isRepeated() && f.hasPresence() && !msg.hasField(f)) {
+                continue; // unset oneof members and proto3 optional fields are not shown
+            }
             if (f.isRepeated()) {
                 List<DecodedNode> items = new ArrayList<>();
                 int n = msg.getRepeatedFieldCount(f);

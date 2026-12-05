@@ -19,6 +19,16 @@ import java.util.Set;
 /** Loads message descriptors (keyed by full name, nested included) from .proto, .desc or .pb files. */
 public final class DescriptorLoader {
 
+    /** Built-in descriptors, used when a descriptor set omits google/protobuf/* dependencies. */
+    private static final Map<String, FileDescriptor> WELL_KNOWN = Map.of(
+            "google/protobuf/timestamp.proto", com.google.protobuf.TimestampProto.getDescriptor(),
+            "google/protobuf/duration.proto", com.google.protobuf.DurationProto.getDescriptor(),
+            "google/protobuf/any.proto", com.google.protobuf.AnyProto.getDescriptor(),
+            "google/protobuf/empty.proto", com.google.protobuf.EmptyProto.getDescriptor(),
+            "google/protobuf/struct.proto", com.google.protobuf.StructProto.getDescriptor(),
+            "google/protobuf/wrappers.proto", com.google.protobuf.WrappersProto.getDescriptor(),
+            "google/protobuf/field_mask.proto", com.google.protobuf.FieldMaskProto.getDescriptor());
+
     private DescriptorLoader() {}
 
     /** Loads descriptors using the bundled protoc. */
@@ -71,6 +81,11 @@ public final class DescriptorLoader {
         }
         FileDescriptorProto proto = protos.get(name);
         if (proto == null) {
+            FileDescriptor wellKnown = WELL_KNOWN.get(name);
+            if (wellKnown != null) {
+                built.put(name, wellKnown);
+                return wellKnown;
+            }
             throw new SchemaException("missing dependency " + name);
         }
         if (!inProgress.add(name)) {
