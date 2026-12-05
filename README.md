@@ -16,7 +16,7 @@ Saved connections and the schema library are stored in `~/.endpoint-debugger/` (
 
 ## Testing the app
 
-To check the app end to end by hand, follow **[`manual-test/README.md`](manual-test/README.md)** (in Italian). It has its own publisher, its own two schemas and a step-by-step guide with expected values, a checklist and a troubleshooting section. It is the only manual test path; nothing else in this README is needed for it.
+To check the app end to end by hand, follow **[`manual-test/README.md`](manual-test/README.md)**. It has its own publisher, its own two schemas and a step-by-step guide with expected values, a checklist and a troubleshooting section. It is the only manual test path; nothing else in this README is needed for it.
 
 ## Using the app
 
