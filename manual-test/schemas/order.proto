@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package manualtest;
+
+import "google/protobuf/timestamp.proto";
+
+option java_package = "com.manualtest.proto";
+option java_multiple_files = true;
+
+enum OrderSide {
+  ORDER_SIDE_UNSPECIFIED = 0;
+  BUY = 1;
+  SELL = 2;
+}
+
+message Party {
+  string id = 1;
+  string name = 2;
+}
+
+message Order {
+  uint64 order_id = 1;
+  string symbol = 2;
+  OrderSide side = 3;
+  double price = 4;
+  int64 quantity = 5;
+  Party trader = 6;
+  repeated string tags = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
