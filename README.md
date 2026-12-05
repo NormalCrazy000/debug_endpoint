@@ -22,6 +22,8 @@ Saved connections and the schema library are stored in `~/.endpoint-debugger/` (
 
 It publishes `MarketData` (SBE) on `prices.EUR` and `Trade` (Protobuf) on `trades.EUR`. Every 1000th message is a malformed 3-frame message, which the app shows with a warning sign and its frames in hex. It prints `sent/s` once a second. Stop it with Ctrl-C.
 
+For a manual end-to-end check with a standalone publisher that encodes with generated codecs, see [`manual-test/`](manual-test/README.md).
+
 ## Using the app
 
 1. In the sidebar press `+ Add` and add `samples/market-data.xml` and `samples/proto/trade.proto` to the schema library.
