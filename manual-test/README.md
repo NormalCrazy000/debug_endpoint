@@ -1,124 +1,208 @@
-# Manual end-to-end test kit
+# Test manuale end-to-end
 
-A standalone ZeroMQ PUB that sends SBE and Protobuf messages, so you can check the Endpoint Debugger end to end on your machine.
+Questa guida ti fa verificare a mano, sul tuo PC, che l'Endpoint Debugger funzioni dall'inizio alla fine. Un publisher ZeroMQ manda messaggi SBE e Protobuf; l'app li riceve, li decodifica e tu confronti i valori con quelli attesi.
 
-This folder is its own Gradle build. It is not part of the app's build and shares no code with it. Payloads are encoded with classes **generated at build time** from the schemas in `schemas/`:
-- SBE uses sbe-tool codegen.
-- Protobuf uses protoc, which comes as a Maven artifact, so no install is needed.
+Per questo test servono **solo i file di questa cartella**. Il `demo-publisher` e la cartella `samples/` del progetto sono strumenti di sviluppo: non usarli qui, e non mescolare i loro schemi o topic con quelli di questa guida.
 
-This is how a real producer would encode them, so a bug in the app's runtime decoders cannot hide behind the same bug in the publisher.
+## In breve
 
-| File | What it is |
+| Cosa | Valore |
 |---|---|
-| `schemas/quote.xml` | SBE schema: id 7, version 1, little-endian. One message, `Quote` (templateId 1). |
-| `schemas/order.proto` | proto3, package `manualtest`, message `Order`. Imports `google/protobuf/timestamp.proto`. |
-| `src/main/java/manualtest/ManualPublisher.java` | The PUB. |
+| Publisher | `manual-test/`, si avvia con `./gradlew run` |
+| Indirizzo | `127.0.0.1`, porta **`5557`** |
+| Schema SBE | `manual-test/schemas/quote.xml` |
+| Schema Protobuf | `manual-test/schemas/order.proto` |
+| Riga 1 | topic `md.quote.`, formato `sbe`, schema `quote.xml`, tipo: nessuno (`(by templateId)`) |
+| Riga 2 | topic `orders.`, formato `protobuf`, schema `order.proto`, tipo `manualtest.Order` |
 
-## 1. Start the publisher
+## Passi
 
-From this folder (JDK 17; the first build downloads dependencies):
+### 1. Avvia il publisher
+
+In un terminale, dalla radice del progetto:
 
 ```
 cd manual-test
 ./gradlew run
 ```
 
-Options go through `--args`:
+La prima volta scarica le dipendenze e genera le classi dagli schemi: ci vuole un po'. Poi devi vedere:
 
 ```
-./gradlew run --args="--port 5557 --rate 10"
+publishing on tcp://*:5557 at 10 msg/s (topics md.quote.<SYMBOL> = SBE Quote, orders.<SYMBOL> = Protobuf manualtest.Order). Ctrl-C to stop
+sent 10 | last quote: quoteId=8 GBPUSD bid=1.085 ask=1.0852 side=BUY | last order: orderId=9 GBPUSD side=BUY qty=500000
 ```
 
-The defaults are port `5557` and 10 msg/s, slow enough to read rows by eye.
+Una riga `sent …` al secondo. Lascialo acceso per tutto il test.
 
-The publisher:
-- binds `tcp://*:<port>`;
-- prints a line about once a second with the last Quote and the last Order it sent;
-- stops cleanly on Ctrl-C and prints `stopped`.
+### 2. Avvia l'app
 
-If the port is taken, it prints `error: port 5557 already in use` and exits.
-
-## 2. Start the app
-
-From the repository root, in another terminal:
+In un **altro** terminale, dalla radice del progetto:
 
 ```
 ./gradlew :app:run
 ```
 
-## 3. Configure the app
+### 3. Registra i due schemi
 
-1. In the sidebar press `+ Add` and add both schemas from `manual-test/schemas/`:
-   - `quote.xml`;
-   - `order.proto`. The `google/protobuf/timestamp.proto` import is resolved by the app; you do not add it.
-2. Press `+ New connection`. Enter host `127.0.0.1` and port `5557`, then add two topic rows:
+Gli schemi si registrano una volta sola, nella colonna di sinistra. Il pulsante `+ Add` è **in fondo alla colonna di sinistra**, sotto la lista `Schemas`:
 
-   | Topic | Format | Schema | Type |
-   |---|---|---|---|
-   | `md.quote.` | `sbe` | `quote.xml` | (by templateId) |
-   | `orders.` | `protobuf` | `order.proto` | `manualtest.Order` |
+```
+┌─────────────────────┬──────────────────────────────
+│ Connections         │ [+ New connection]
+│ ┌─────────────────┐ │
+│ │                 │ │
+│ └─────────────────┘ │
+│ Schemas             │
+│ ┌─────────────────┐ │
+│ │ quote.xml  (sbe)│ │
+│ │ order.proto  (protobuf)
+│ └─────────────────┘ │
+│ [+ Add]   ◀── qui   │
+└─────────────────────┴──────────────────────────────
+```
 
-3. Press `Connect`.
+1. Premi `+ Add` e scegli `manual-test/schemas/quote.xml`.
+2. Premi di nuovo `+ Add` e scegli `manual-test/schemas/order.proto`.
 
-## 4. What you should see
+Nella lista `Schemas` devi vedere `quote.xml  (sbe)` e `order.proto  (protobuf)`. L'app ricorda la libreria anche dopo la chiusura, quindi questo passo non va ripetuto.
 
-Every message is two frames, the topic and then the payload. Messages alternate between a Quote and an Order:
-- Messages with an even sequence number `i` are an SBE `Quote` on `md.quote.<SYMBOL>`.
-- Odd `i` is a Protobuf `Order` on `orders.<SYMBOL>`.
-- Each Quote/Order pair shares one symbol. The symbol cycles `EURUSD` → `GBPUSD` → `USDJPY`: it is `SYMBOLS[(i / 2) % 3]`.
+### 4. Crea la connessione
 
-The sequence `i` restarts from 0 each time the publisher starts. The app usually connects later, so the first row you see is not `i = 0`. Use the formulas.
+Premi `+ New connection` in alto. Si apre una scheda con:
 
-**Quote** (`md.quote.<SYMBOL>`, SBE, about 83 B):
+```
+[ZeroMQ SUB ▾] tcp:// [127.0.0.1] : [5556] [Connect] [Save]
+Topic [            ] [sbe ▾] [schema ▾] [(by templateId)] [x]
+[+ topic]
+```
 
-| Field | Value |
+1. **Cambia la porta da `5556` a `5557`.** La porta proposta è quella del demo di sviluppo, non del publisher di questa guida.
+2. Riga 1, già presente: scrivi `md.quote.` nel campo Topic. Lascia il formato `sbe` e scegli `quote.xml` nel menu schema. Il tipo resta `(by templateId)`, perché per SBE il tipo si ricava dal messaggio.
+3. Premi `+ topic` per aggiungere la riga 2: scrivi `orders.`, scegli il formato `protobuf`, lo schema `order.proto` e il tipo `manualtest.Order`. Il menu dei tipi può mostrare `loading...` per un attimo mentre legge il `.proto`.
+
+Risultato atteso:
+
+```
+[ZeroMQ SUB ▾] tcp:// [127.0.0.1] : [5557] [Connect] [Save]
+Topic [md.quote.] [sbe ▾]      [quote.xml ▾]   [(by templateId)]   [x]
+Topic [orders.  ] [protobuf ▾] [order.proto ▾] [manualtest.Order ▾] [x]
+```
+
+### 5. Connetti
+
+Premi `Connect`; il pulsante diventa `Disconnect`. Nella barra sotto le righe lo stato passa da `waiting for messages` a `receiving`, e `msg/s` vale circa 10. In tabella arrivano righe con colonne `Time`, `Topic`, `Type`, `Size`:
+
+```
+10:41:02.120  md.quote.EURUSD  Quote             83 B
+10:41:02.221  orders.EURUSD    manualtest.Order  72 B
+```
+
+Selezionando una riga, in basso vedi a sinistra l'albero dei campi decodificati e a destra l'esadecimale dei due frame.
+
+### 6. (Opzionale) Salva la connessione
+
+Premi `Save` e dai un nome, per esempio `manual-test`. La connessione compare nella lista `Connections`; con un doppio clic la riapri già configurata.
+
+## Valori attesi
+
+Il publisher numera i messaggi con `i` = 0, 1, 2, …, alternando i due tipi:
+- `i` **pari**: un `Quote` SBE sul topic `md.quote.<SYMBOL>`;
+- `i` **dispari**: un `Order` Protobuf sul topic `orders.<SYMBOL>`.
+
+Ogni coppia Quote/Order usa lo stesso simbolo, a rotazione `EURUSD` → `GBPUSD` → `USDJPY` (il simbolo è `SYMBOLS[(i / 2) % 3]`). La numerazione riparte da 0 a ogni avvio del publisher, e l'app di solito si collega dopo: la prima riga che vedi non è `i = 0`. Usa le formule.
+
+**Quote** (`md.quote.<SYMBOL>`, SBE, 83 B)
+
+| Campo | Valore |
 |---|---|
 | `quoteId` | `i` |
-| `symbol` | as above |
-| `bid` | `1.0842 + (i % 100) × 0.0001`, rounded to 5 decimals |
+| `symbol` | come sopra |
+| `bid` | `1.0842 + (i % 100) × 0.0001`, arrotondato a 5 decimali |
 | `ask` | `bid + 0.0002` |
 | `bidSize` / `askSize` | `1000000` / `2000000` |
-| `side` | `BUY` if `i % 4 == 0`, else `SELL` |
-| `levels` | 2 entries: `[0]` price = bid, size `500000`; `[1]` price = bid − 0.0001, size `750000` |
-| `venue` | `LMAX` (variable-length field) |
+| `side` | `BUY` se `i % 4 == 0`, altrimenti `SELL` |
+| `levels` | 2 voci: `[0]` price = bid, size `500000`; `[1]` price = bid − 0.0001, size `750000` |
+| `venue` | `LMAX` (campo a lunghezza variabile) |
 
-**Order** (`orders.<SYMBOL>`, Protobuf `manualtest.Order`, about 72 B):
+**Order** (`orders.<SYMBOL>`, Protobuf `manualtest.Order`, circa 72 B)
 
-| Field | Value |
+| Campo | Valore |
 |---|---|
 | `order_id` | `i` |
-| `symbol` | as above |
-| `side` | `BUY` if `i % 4 == 1`, else `SELL` |
+| `symbol` | come sopra |
+| `side` | `BUY` se `i % 4 == 1`, altrimenti `SELL` |
 | `price` | `1.085` |
-| `quantity` | `100000 × (i % 5 + 1)`, so one of 100000 … 500000 |
-| `trader` | `id = T42`, `name = Mario Rossi` (nested message) |
-| `tags` | `[0] = manual`, `[1] = e2e` (repeated) |
-| `created_at` | `seconds` / `nanos` of the send time (`google.protobuf.Timestamp`) |
+| `quantity` | `100000 × (i % 5 + 1)`, cioè un valore tra 100000 e 500000 |
+| `trader` | `id = T42`, `name = Mario Rossi` (messaggio annidato) |
+| `tags` | `[0] = manual`, `[1] = e2e` (campo ripetuto) |
+| `created_at` | `seconds` / `nanos` dell'istante di invio (`google.protobuf.Timestamp`) |
 
-Worked example, checked against the app's decoders while this kit was built:
-- `i = 53`: `orders.USDJPY`, `order_id = 53`, `side = BUY`, `quantity = 400000`.
-- `i = 54`: `md.quote.EURUSD`, `quoteId = 54`, `bid = 1.0896`, `ask = 1.0898`, `side = SELL`, levels `1.0896/500000` and `1.0895/750000`.
+Esempio, verificato con i decoder dell'app:
+- `i = 53`: `orders.USDJPY`, `order_id = 53`, `side = BUY`, `quantity = 400000`;
+- `i = 54`: `md.quote.EURUSD`, `quoteId = 54`, `bid = 1.0896`, `ask = 1.0898`, `side = SELL`, levels `1.0896/500000` e `1.0895/750000`.
 
-## 5. Checklist
+## Checklist
 
-- [ ] Both kinds of row arrive: `Quote` on `md.quote.*` and `manualtest.Order` on `orders.*`. No row has the warning sign.
-- [ ] A Quote's fields match the table for its `quoteId`, including both `levels` entries and `venue = LMAX`.
-- [ ] An Order's fields match the table for its `order_id`, including the nested `trader`, both `tags` and `created_at`.
-- [ ] Pick a console line (`sent N | last quote: quoteId=… | last order: orderId=…`) and find the rows with that `quoteId` and `order_id`. Symbol, bid, ask, side and quantity match the console line. Pause first, so the rows stop moving; at 10 msg/s the newest rows are usually a few messages past the last console line.
-- [ ] The hex pane shows two frames: the topic text, then the payload.
-- [ ] Filters:
-  - `symbol = GBPUSD`: only GBPUSD rows, both kinds.
-  - `quantity > 300000`: only Orders with 400000 or 500000.
-  - `side = BUY AND symbol = EURUSD`.
-  - `trader.name = "Mario Rossi"`: Orders only.
-  - `levels.size > 600000`: Quotes only.
-  - `venue contains LMA`.
-- [ ] Pause freezes the rows while msg/s keeps updating. Resume continues.
-- [ ] Clear empties the list, and new rows keep arriving.
-- [ ] Save the connection, restart the app, then double-click it in the sidebar: the same two topic rows come back, including the `manualtest.Order` type.
-- [ ] Stop the publisher (Ctrl-C): the app keeps running, with msg/s at 0. Start it again: rows resume without reconnecting.
-- [ ] Optional load test: `./gradlew run --args="--rate 20000"`. The UI stays responsive and `dropped` stays at or near 0.
+- [ ] Arrivano righe di entrambi i tipi: `Quote` su `md.quote.*` e `manualtest.Order` su `orders.*`. Nessuna riga ha il simbolo ⚠.
+- [ ] I campi di un Quote corrispondono alla tabella per il suo `quoteId`, comprese le due voci di `levels` e `venue = LMAX`.
+- [ ] I campi di un Order corrispondono alla tabella per il suo `order_id`, compresi `trader`, i due `tags` e `created_at`.
+- [ ] Premi `Pause`, prendi una riga `sent …` del publisher e trova in tabella le righe con quel `quoteId` e `order_id`: simbolo, bid, ask, side e quantity coincidono. A 10 msg/s le righe più recenti sono di solito qualche messaggio più avanti dell'ultima riga stampata.
+- [ ] Il pannello esadecimale mostra due frame: il testo del topic, poi il payload.
+- [ ] Filtri, da scrivere nel campo `Filter:`:
+  - `symbol = GBPUSD`: solo righe GBPUSD, di entrambi i tipi;
+  - `quantity > 300000`: solo Order con 400000 o 500000;
+  - `side = BUY AND symbol = EURUSD`;
+  - `trader.name = "Mario Rossi"`: solo Order;
+  - `levels.size > 600000`: solo Quote;
+  - `venue contains LMA`;
+  - `symbol =` (incompleto): il campo diventa rosso e le righe non cambiano.
+- [ ] `Pause` congela le righe mentre `msg/s` continua ad aggiornarsi e lo stato è `paused`; ripremendolo si riparte.
+- [ ] `Clear` svuota la lista, e le nuove righe continuano ad arrivare.
+- [ ] Salva la connessione, chiudi e riapri l'app, fai doppio clic sulla connessione: tornano le stesse due righe, compreso il tipo `manualtest.Order`.
+- [ ] Ferma il publisher (Ctrl-C): l'app resta aperta e `msg/s` scende a 0. Riavvialo: le righe riprendono da sole, senza riconnettere.
+- [ ] Opzionale, test di carico: riavvia il publisher con `./gradlew run --args="--rate 20000"`. L'interfaccia resta reattiva e `dropped:` resta a 0 o quasi.
 
-## Running outside Gradle
+## Problemi comuni
 
-`./gradlew installDist` builds `build/install/manual-test/bin/manual-test`. The script already passes `--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED`, which the Agrona runtime of the SBE codecs needs on Java 17. Add the same flag if you run `ManualPublisher` from an IDE.
+**Il menu schema della riga è vuoto.**
+Causa: nessuno schema di quel formato è registrato nella libreria. Il menu mostra solo gli schemi registrati con `+ Add`, filtrati per formato (`sbe` → `.xml`, `protobuf` → `.proto`).
+Cosa fare: passo 3, `+ Add` in fondo alla colonna di sinistra. Controlla anche il formato della riga: con `sbe` vedi solo `quote.xml`, con `protobuf` solo `order.proto`.
+
+**Tutte le righe hanno ⚠ e l'errore dice `IndexOutOfBoundsException: Range [...] out of bounds`, oppure `unknown templateId`.**
+Causa: lo schema associato al topic non è quello con cui il publisher codifica i messaggi. Esempio tipico: il topic `prices.EUR` del `demo-publisher` (porta 5556) associato a `quote.xml` di questa guida. I due schemi hanno entrambi un messaggio con templateId 1, quindi il decoder legge un `MarketData` come se fosse un `Quote` e va oltre la fine del messaggio.
+Cosa fare: usa solo la configurazione della tabella "In breve": porta `5557`, `md.quote.` → `quote.xml`, `orders.` → `order.proto`.
+
+**Lo stato resta `waiting for messages` e non arriva niente.**
+Causa: il publisher non è acceso, la porta è sbagliata (la connessione nuova propone `5556`, qui serve `5557`), oppure i topic non corrispondono. ZeroMQ non dà errore se dall'altra parte non c'è nessuno: continua ad aspettare.
+Cosa fare: controlla che il terminale del publisher stampi `sent …`, che la porta sia `5557` e che i topic siano esattamente `md.quote.` e `orders.`, con il punto finale.
+
+**Arrivano solo i Quote, oppure solo gli Order.**
+Causa: manca una delle due righe, o il suo topic è scritto male.
+Cosa fare: devono esserci entrambe le righe del passo 4.
+
+**Premendo `Connect` compare "Cannot connect" con `topic '…': choose a schema` o `choose a message type`.**
+Causa: in quella riga manca lo schema, oppure (riga `protobuf`) il tipo del messaggio.
+Cosa fare: completa la riga come nel passo 4. Per `orders.` il tipo è `manualtest.Order`.
+
+**Il menu tipo della riga `protobuf` mostra `(schema error)`.**
+Causa: l'app non riesce a leggere il `.proto` scelto. Passando il mouse su `(schema error)` vedi il motivo.
+Cosa fare: controlla di aver registrato `manual-test/schemas/order.proto` e che il file esista ancora in quel percorso: la libreria ricorda il percorso, non una copia del file.
+
+**Il publisher dice `error: port 5557 already in use`.**
+Causa: un altro publisher, o un altro programma, usa già quella porta. Spesso è un publisher lasciato acceso in un altro terminale.
+Cosa fare: chiudilo, oppure avvia questo su un'altra porta, per esempio `./gradlew run --args="--port 5558"`, e usa la stessa porta nell'app.
+
+## Avvio senza Gradle
+
+`./gradlew installDist` crea `build/install/manual-test/bin/manual-test`. Lo script passa già `--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED`, che serve su Java 17 alle classi SBE generate. Se avvii `ManualPublisher` da un IDE, aggiungi tu la stessa opzione alla JVM.
+
+## Com'è fatto il kit
+
+Questa cartella ha una build Gradle propria, separata da quella dell'app e senza codice in comune. Il publisher codifica i messaggi con classi **generate in fase di build** dagli schemi in `schemas/`: sbe-tool per SBE, protoc per Protobuf (scaricato come dipendenza Maven, non serve installarlo). È lo stesso modo in cui lavora un produttore reale, così un errore nei decoder dell'app non può essere nascosto dallo stesso errore nel publisher.
+
+| File | Cos'è |
+|---|---|
+| `schemas/quote.xml` | Schema SBE: id 7, versione 1, little-endian. Un messaggio, `Quote` (templateId 1). |
+| `schemas/order.proto` | proto3, package `manualtest`, messaggio `Order`. Importa `google/protobuf/timestamp.proto`, che l'app risolve da sola. |
+| `src/main/java/manualtest/ManualPublisher.java` | Il publisher. Opzioni `--port` (default 5557) e `--rate` (messaggi al secondo, default 10). |
