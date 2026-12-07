@@ -43,7 +43,7 @@ user picks the language from a selector in the sidebar, and the choice is saved 
 - [x] 5. README: how to change language → verify: reread the section.
 
 ## Review
-- [ ] 6. `bothBundlesHaveTheSameKeys` compares the keys of the two `.properties` files read on their own (today
+- [x] 6. `bothBundlesHaveTheSameKeys` compares the keys of the two `.properties` files read on their own (today
   `ResourceBundle.keySet()` includes the parent's keys, so a key missing in Italian goes unnoticed) → verify: remove a key from
   `messages_it.properties` and see the test fail, then put it back.
 - [ ] 7. `Settings` ignores unknown fields, so a valid `settings.json` with an extra field is not set aside as corrupt →

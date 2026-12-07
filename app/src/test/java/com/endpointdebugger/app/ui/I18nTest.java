@@ -3,10 +3,14 @@ package com.endpointdebugger.app.ui;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.Properties;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -24,8 +28,17 @@ class I18nTest {
     }
 
     @Test
-    void bothBundlesHaveTheSameKeys() {
-        assertThat(I18n.bundle(Language.IT).keySet()).isEqualTo(I18n.bundle(Language.EN).keySet());
+    void bothBundlesHaveTheSameKeys() throws IOException {
+        // each file on its own: a bundle's keySet() also holds its parent's keys
+        assertThat(keysOf("messages_it.properties")).isEqualTo(keysOf("messages.properties"));
+    }
+
+    private static Set<String> keysOf(String file) throws IOException {
+        Properties p = new Properties();
+        try (InputStream in = I18n.class.getResourceAsStream("/com/endpointdebugger/app/" + file)) {
+            p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+        }
+        return p.stringPropertyNames();
     }
 
     @Test
