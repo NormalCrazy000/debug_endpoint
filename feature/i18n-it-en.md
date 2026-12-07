@@ -41,3 +41,14 @@ user picks the language from a selector in the sidebar, and the choice is saved 
   of the logic deciding whether the label appears (choice ≠ current language); manual check: change language, restart,
   see the new language.
 - [x] 5. README: how to change language → verify: reread the section.
+
+## Review
+- [ ] 6. `bothBundlesHaveTheSameKeys` compares the keys of the two `.properties` files read on their own (today
+  `ResourceBundle.keySet()` includes the parent's keys, so a key missing in Italian goes unnoticed) → verify: remove a key from
+  `messages_it.properties` and see the test fail, then put it back.
+- [ ] 7. `Settings` ignores unknown fields, so a valid `settings.json` with an extra field is not set aside as corrupt →
+  verify: `SettingsStoreTest`, a file `{"language":"it","other":1}` loads with language `it`.
+- [ ] 8. Small fixes together: `I18n.t(connected ? ...)` becomes two calls with a literal key, so the used-keys test covers
+  them; the rate is rounded with `Math.round` as the old `%,.0f` did (0.5 → 1, not 0); Italian wording
+  "Connessione in corso..." and "(in base al templateId)"; "schema" stays invariable in Italian ("SCHEMA", "Schema (*.xml, ...)")
+  as decided for technical terms → verify: existing tests green; manual dump of the texts.
