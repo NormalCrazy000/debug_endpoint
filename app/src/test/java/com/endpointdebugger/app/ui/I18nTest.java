@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -49,12 +50,25 @@ class I18nTest {
     }
 
     @Test
+    void everyCaptureStatusIsTranslated() {
+        for (String status : List.of("disconnected", "waiting for messages", "receiving", "paused")) {
+            String key = ConnectionTab.statusKey(status);
+            assertThat(I18n.bundle(Language.EN).containsKey(key)).as(status).isTrue();
+            I18n.init(Language.EN);
+            assertThat(I18n.t(key)).isEqualTo(status);
+            I18n.init(Language.IT);
+            assertThat(I18n.t(key)).isNotEqualTo(status);
+        }
+    }
+
+    @Test
     void everyKeyUsedInTheCodeIsInTheBundles() throws IOException {
         Set<String> used;
         try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
             used = files.filter(p -> p.toString().endsWith(".java")).flatMap(I18nTest::keysIn)
                     .collect(Collectors.toSet());
         }
+        assertThat(used).isNotEmpty();
         assertThat(I18n.bundle(Language.EN).keySet()).containsAll(used);
     }
 

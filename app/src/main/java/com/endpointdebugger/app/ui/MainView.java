@@ -37,7 +37,7 @@ public final class MainView extends HBox {
         this.sidebar = new Sidebar(store, schemaLibrary, this::open, this::openNew, states);
         setPadding(new Insets(10));
 
-        Label placeholder = new Label("No connection open. Pick a saved one or press +.");
+        Label placeholder = new Label(I18n.t("main.placeholder"));
         placeholder.getStyleClass().add("placeholder");
         placeholder.visibleProperty().bind(javafx.beans.binding.Bindings.isEmpty(tabs.getTabs()));
         StackPane center = new StackPane(tabs, placeholder);

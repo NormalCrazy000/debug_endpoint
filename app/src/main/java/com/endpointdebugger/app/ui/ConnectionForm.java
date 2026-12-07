@@ -44,32 +44,32 @@ public final class ConnectionForm {
                                          String portText, List<Row> rows, List<SchemaEntry> library) {
         String h = host == null ? "" : host.trim();
         if (h.isEmpty()) {
-            throw new IllegalArgumentException("host is empty");
+            throw new IllegalArgumentException(I18n.t("form.hostEmpty"));
         }
         int port;
         try {
             port = Integer.parseInt(portText == null ? "" : portText.trim());
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("port must be a number from 1 to 65535");
+            throw new IllegalArgumentException(I18n.t("form.portInvalid"));
         }
         if (port < 1 || port > 65535) {
-            throw new IllegalArgumentException("port must be a number from 1 to 65535");
+            throw new IllegalArgumentException(I18n.t("form.portInvalid"));
         }
         if (rows.isEmpty()) {
-            throw new IllegalArgumentException("add at least one topic (an empty topic means everything)");
+            throw new IllegalArgumentException(I18n.t("form.noTopics"));
         }
         List<TopicBinding> bindings = new ArrayList<>();
         for (Row r : rows) {
             String topic = r.topic() == null ? "" : r.topic();
             if (r.schemaName() == null) {
-                throw new IllegalArgumentException("topic '" + topic + "': choose a schema");
+                throw new IllegalArgumentException(I18n.t("form.chooseSchema", topic));
             }
             SchemaEntry schema = library.stream().filter(e -> e.name().equals(r.schemaName())).findFirst()
                     .orElseThrow(() -> new IllegalArgumentException(
-                            "topic '" + topic + "': schema " + r.schemaName() + " is not in the library"));
+                            I18n.t("form.schemaMissing", topic, r.schemaName())));
             boolean sbe = "sbe".equals(r.format());
             if (!sbe && (r.type() == null || r.type().isBlank())) {
-                throw new IllegalArgumentException("topic '" + topic + "': choose a message type");
+                throw new IllegalArgumentException(I18n.t("form.chooseType", topic));
             }
             bindings.add(new TopicBinding(topic, new DecoderConfig(r.format(), schema.path(),
                     sbe ? null : r.type(), decoderOptions(base, topic, r.format()))));

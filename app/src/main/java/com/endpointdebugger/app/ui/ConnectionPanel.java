@@ -29,9 +29,9 @@ final class ConnectionPanel extends VBox {
         super(10);
         getStyleClass().add("surface");
 
-        Button collapse = iconButton(Material2AL.CHEVRON_RIGHT, "Hide the connection panel");
+        Button collapse = iconButton(Material2AL.CHEVRON_RIGHT, I18n.t("panel.hide"));
         collapse.setOnAction(e -> collapsed.set(true));
-        HBox header = header("CONNECTION", collapse);
+        HBox header = header(I18n.t("panel.connection"), collapse);
 
         protocol.setMaxWidth(Double.MAX_VALUE);
         host.setMinWidth(0);
@@ -41,7 +41,7 @@ final class ConnectionPanel extends VBox {
         HBox endpoint = new HBox(6, endpointPrefix, host, new Label(":"), port);
         endpoint.setAlignment(Pos.CENTER_LEFT);
 
-        HBox topics = header("TOPIC → SCHEMA", bindings.addButton());
+        HBox topics = header(I18n.t("panel.topics"), bindings.addButton());
         VBox.setVgrow(bindings, Priority.ALWAYS);
 
         connect.getStyleClass().add("primary");
@@ -50,7 +50,7 @@ final class ConnectionPanel extends VBox {
         VBox open = new VBox(10, header, protocol, endpoint, topics, bindings, connect, save);
         VBox.setVgrow(open, Priority.ALWAYS);
 
-        Button expand = iconButton(Material2AL.CHEVRON_LEFT, "Show the connection panel");
+        Button expand = iconButton(Material2AL.CHEVRON_LEFT, I18n.t("panel.show"));
         expand.setOnAction(e -> collapsed.set(false));
         VBox strip = new VBox(expand);
         strip.setAlignment(Pos.TOP_CENTER);

@@ -35,7 +35,7 @@ final class BindingsEditor extends VBox {
         this.types = types;
         this.library = library;
         add.getStyleClass().add("icon-button");
-        add.setTooltip(new Tooltip("Add a topic"));
+        add.setTooltip(new Tooltip(I18n.t("bindings.addTopic")));
         add.setOnAction(e -> addRow(new ConnectionForm.Row("", "sbe", null, null)));
         ScrollPane scroll = new ScrollPane(rowBox);
         scroll.setFitToWidth(true);
@@ -102,7 +102,7 @@ final class BindingsEditor extends VBox {
 
         BindingRow(ConnectionForm.Row initial) {
             getStyleClass().add("binding-card");
-            topic.setPromptText("topic prefix");
+            topic.setPromptText(I18n.t("bindings.topicPrefix"));
             topic.setText(initial.topic());
             topic.setMinWidth(0);
             HBox.setHgrow(topic, Priority.ALWAYS);
@@ -110,7 +110,7 @@ final class BindingsEditor extends VBox {
             format.setValue(initial.format());
             format.setMinWidth(0);
             format.setPrefWidth(110);
-            schema.setPromptText("schema");
+            schema.setPromptText(I18n.t("bindings.schema"));
             for (ComboBox<String> c : List.of(schema, type)) {
                 c.setMinWidth(0);
                 c.setMaxWidth(Double.MAX_VALUE);
@@ -119,7 +119,7 @@ final class BindingsEditor extends VBox {
             Button remove = new Button(null, new FontIcon(Material2AL.CLOSE));
             remove.getStyleClass().add("icon-button");
             remove.setMinWidth(Region.USE_PREF_SIZE);
-            remove.setTooltip(new Tooltip("Remove this topic"));
+            remove.setTooltip(new Tooltip(I18n.t("bindings.removeTopic")));
             remove.setOnAction(e -> {
                 library.removeListener(libraryListener);
                 rowBox.getChildren().remove(this);
@@ -158,11 +158,11 @@ final class BindingsEditor extends VBox {
             if ("sbe".equals(format.getValue())) {
                 type.setValue(null);
                 type.setDisable(true);
-                type.setPromptText("(by templateId)");
+                type.setPromptText(I18n.t("bindings.byTemplateId"));
                 return;
             }
             type.setDisable(false);
-            type.setPromptText("message type");
+            type.setPromptText(I18n.t("bindings.messageType"));
             String name = schema.getValue();
             SchemaEntry entry = library.stream().filter(e -> e.name().equals(name)).findFirst().orElse(null);
             if (entry == null) {
@@ -178,7 +178,7 @@ final class BindingsEditor extends VBox {
             // protoc may be started for .proto files: keep it off the FX thread
             type.setValue(null);
             type.setDisable(true);
-            type.setPromptText("loading...");
+            type.setPromptText(I18n.t("bindings.loading"));
             loadingType = wanted;
             Background.run(() -> {
                 try {
@@ -209,7 +209,7 @@ final class BindingsEditor extends VBox {
         private void showTypeError(String message) {
             loadingType = null;
             type.setValue(null);
-            type.setPromptText("(schema error)");
+            type.setPromptText(I18n.t("bindings.schemaError"));
             type.setTooltip(new Tooltip(message));
         }
 

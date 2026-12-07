@@ -68,7 +68,7 @@ final class Sidebar extends VBox {
             }
         });
         states.addListener((MapChangeListener<String, ConnectionState>) c -> connList.refresh());
-        MenuItem delete = new MenuItem("Delete");
+        MenuItem delete = new MenuItem(I18n.t("sidebar.delete"));
         delete.setOnAction(e -> {
             ConnectionConfig c = connList.getSelectionModel().getSelectedItem();
             if (c != null) {
@@ -96,7 +96,7 @@ final class Sidebar extends VBox {
                 }
             }
         });
-        MenuItem remove = new MenuItem("Remove");
+        MenuItem remove = new MenuItem(I18n.t("sidebar.remove"));
         remove.setOnAction(e -> {
             SchemaEntry s = schemaList.getSelectionModel().getSelectedItem();
             if (s != null) {
@@ -105,15 +105,15 @@ final class Sidebar extends VBox {
             }
         });
         schemaList.setContextMenu(new ContextMenu(remove));
-        Button newConn = ConnectionPanel.iconButton(Material2AL.ADD, "New connection");
+        Button newConn = ConnectionPanel.iconButton(Material2AL.ADD, I18n.t("connection.new"));
         newConn.setOnAction(e -> onNew.run());
-        Button add = ConnectionPanel.iconButton(Material2AL.ADD, "Add schema");
+        Button add = ConnectionPanel.iconButton(Material2AL.ADD, I18n.t("sidebar.addSchema"));
         add.setOnAction(e -> addSchema());
 
         VBox.setVgrow(connList, Priority.ALWAYS);
         VBox.setVgrow(schemaList, Priority.ALWAYS);
-        getChildren().addAll(ConnectionPanel.header("CONNECTIONS", newConn), connList,
-                ConnectionPanel.header("SCHEMAS", add), schemaList);
+        getChildren().addAll(ConnectionPanel.header(I18n.t("sidebar.connections"), newConn), connList,
+                ConnectionPanel.header(I18n.t("sidebar.schemas"), add), schemaList);
         reload();
     }
 
@@ -144,16 +144,16 @@ final class Sidebar extends VBox {
 
     private void addSchema() {
         FileChooser chooser = new FileChooser();
-        chooser.setTitle("Add schema");
+        chooser.setTitle(I18n.t("sidebar.addSchema"));
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
-                "Schemas (*.xml, *.proto, *.desc, *.pb)", "*.xml", "*.proto", "*.desc", "*.pb"));
+                I18n.t("sidebar.schemaFiles"), "*.xml", "*.proto", "*.desc", "*.pb"));
         File file = chooser.showOpenDialog(getScene().getWindow());
         if (file == null) {
             return;
         }
         Optional<String> format = ConnectionForm.formatForFileName(file.getName());
         if (format.isEmpty()) {
-            Theme.style(new Alert(Alert.AlertType.ERROR, "Unsupported schema file: " + file.getName())).showAndWait();
+            Theme.style(new Alert(Alert.AlertType.ERROR, I18n.t("schema.unsupported", file.getName()))).showAndWait();
             return;
         }
         Optional<String> name = SchemaNaming.nameFor(file.toPath(), schemaLibrary.list());

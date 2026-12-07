@@ -80,7 +80,7 @@ final class ConnectionTab extends Tab {
     private final ComboBox<ProtocolPlugin> protocol = new ComboBox<>();
     private final TextField host = new TextField("127.0.0.1");
     private final TextField port = new TextField("5556");
-    private final ToggleButton connect = new ToggleButton("Connect");
+    private final ToggleButton connect = new ToggleButton();
     private final Label endpointPrefix = new Label();
     private final ObjectProperty<ConnectionState> state = new SimpleObjectProperty<>(ConnectionState.IDLE);
     private final BooleanProperty panelCollapsed = new SimpleBooleanProperty(false);
@@ -88,10 +88,10 @@ final class ConnectionTab extends Tab {
     private final BindingsEditor bindings;
     private final CustomTextField filter = new CustomTextField();
     private final Tooltip filterTip = new Tooltip();
-    private final ToggleButton pause = new ToggleButton("Pause");
-    private final Label rate = new Label("0 msg/s");
-    private final Label dropped = new Label("dropped: 0");
-    private final Label status = new Label("disconnected");
+    private final ToggleButton pause = new ToggleButton(I18n.t("tab.pause"));
+    private final Label rate = new Label(I18n.t("tab.rate", 0));
+    private final Label dropped = new Label(I18n.t("tab.dropped", 0));
+    private final Label status = new Label(statusText("disconnected"));
     private final Label hwm = new Label();
     private final TableView<CapturedMessage> table = new TableView<>();
     private final ObservableList<CapturedMessage> items = FXCollections.observableArrayList();
@@ -116,7 +116,7 @@ final class ConnectionTab extends Tab {
         this.name = initial.name();
         this.base = initial;
         this.bindings = new BindingsEditor(decoders, new MessageTypeCache(decoders::messageTypes), library);
-        setText(name == null ? "New connection" : name);
+        setText(name == null ? I18n.t("connection.new") : name);
 
         protocol.getItems().addAll(protocols.all());
         protocol.setConverter(new javafx.util.StringConverter<>() {
@@ -154,11 +154,11 @@ final class ConnectionTab extends Tab {
             }
         });
         showConnectLabel(false);
-        Button save = new Button("Save", new FontIcon(Material2MZ.SAVE));
+        Button save = new Button(I18n.t("tab.save"), new FontIcon(Material2MZ.SAVE));
         save.setOnAction(e -> save());
         panel = new ConnectionPanel(protocol, endpointPrefix, host, port, bindings, connect, save, panelCollapsed);
 
-        filter.setPromptText("filter, e.g. symbol = EURUSD");
+        filter.setPromptText(I18n.t("tab.filterPrompt"));
         filter.setTooltip(filterTip);
         filter.textProperty().addListener((o, a, b) -> applyFilter());
         filter.setLeft(new FontIcon(Material2MZ.SEARCH));
@@ -169,7 +169,7 @@ final class ConnectionTab extends Tab {
                 controller.setPaused(pause.isSelected());
             }
         });
-        Button clear = new Button("Clear", new FontIcon(Material2AL.DELETE_SWEEP));
+        Button clear = new Button(I18n.t("tab.clear"), new FontIcon(Material2AL.DELETE_SWEEP));
         clear.setOnAction(e -> {
             if (controller != null) {
                 controller.clear();
@@ -196,7 +196,7 @@ final class ConnectionTab extends Tab {
         });
         hex.setEditable(false);
         hex.getStyleClass().add("hex");
-        SplitPane detail = new SplitPane(titled("DECODED", tree), titled("HEX", hex));
+        SplitPane detail = new SplitPane(titled(I18n.t("tab.decoded"), tree), titled(I18n.t("tab.hex"), hex));
         detail.setDividerPositions(0.55);
         VBox tableBox = new VBox(table);
         tableBox.getStyleClass().add("surface");
@@ -228,6 +228,23 @@ final class ConnectionTab extends Tab {
         setContent(root);
     }
 
+    /** The bundle key of a {@link com.endpointdebugger.app.ViewSnapshot} status, or null for an unknown one. */
+    static String statusKey(String status) {
+        return switch (status) {
+            case "disconnected" -> "status.disconnected";
+            case "waiting for messages" -> "status.waiting";
+            case "receiving" -> "status.receiving";
+            case "paused" -> "status.paused";
+            default -> null;
+        };
+    }
+
+    /** The status in the UI language; an unknown status is shown as it is. */
+    private static String statusText(String status) {
+        String key = statusKey(status);
+        return key == null ? status : I18n.t(key);
+    }
+
     private static VBox titled(String title, Node content) {
         Label l = new Label(title);
         l.getStyleClass().add("section-title");
@@ -238,7 +255,7 @@ final class ConnectionTab extends Tab {
     }
 
     private void showConnectLabel(boolean connected) {
-        connect.setText(connected ? "Disconnect" : "Connect");
+        connect.setText(I18n.t(connected ? "tab.disconnect" : "tab.connect"));
         connect.setGraphic(new FontIcon(connected ? Material2AL.LINK_OFF : Material2AL.LINK));
     }
 
@@ -248,16 +265,16 @@ final class ConnectionTab extends Tab {
     }
 
     private void buildTable() {
-        TableColumn<CapturedMessage, String> time = new TableColumn<>("Time");
+        TableColumn<CapturedMessage, String> time = new TableColumn<>(I18n.t("tab.colTime"));
         time.setCellValueFactory(c -> new SimpleStringProperty(
                 TIME.format(LocalTime.ofInstant(c.getValue().receivedAt(), ZONE))));
-        TableColumn<CapturedMessage, String> topic = new TableColumn<>("Topic");
+        TableColumn<CapturedMessage, String> topic = new TableColumn<>(I18n.t("tab.colTopic"));
         topic.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().key()));
-        TableColumn<CapturedMessage, String> type = new TableColumn<>("Type");
+        TableColumn<CapturedMessage, String> type = new TableColumn<>(I18n.t("tab.colType"));
         type.setCellValueFactory(c -> new SimpleStringProperty(
                 c.getValue().result() instanceof DecodeResult.Ok ok ? ok.typeName()
                         : "\u26a0 " + ((DecodeResult.Failed) c.getValue().result()).error()));
-        TableColumn<CapturedMessage, String> size = new TableColumn<>("Size");
+        TableColumn<CapturedMessage, String> size = new TableColumn<>(I18n.t("tab.colSize"));
         size.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().payloadSize() + " B"));
         time.setPrefWidth(110);
         time.setMinWidth(105);
@@ -270,7 +287,7 @@ final class ConnectionTab extends Tab {
         table.getColumns().addAll(List.of(time, topic, type, size));
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         table.setItems(items);
-        table.setPlaceholder(new Label("No messages"));
+        table.setPlaceholder(new Label(I18n.t("tab.noMessages")));
         table.setRowFactory(v -> new TableRow<>() {
             @Override
             protected void updateItem(CapturedMessage m, boolean empty) {
@@ -294,14 +311,14 @@ final class ConnectionTab extends Tab {
         try {
             cfg = currentConfig();
         } catch (IllegalArgumentException e) {
-            error("Cannot connect", e.getMessage());
+            error(I18n.t("tab.cannotConnect"), e.getMessage());
             connect.setSelected(false);
             return;
         }
         CaptureController c = new CaptureController(cfg, protocols, decoders, Clock.systemUTC());
         // connect() builds the decoders and may run protoc: keep it off the FX thread
         connect.setDisable(true);
-        connect.setText("Connecting...");
+        connect.setText(I18n.t("tab.connecting"));
         state.set(ConnectionState.CONNECTING);
         Background.run(() -> {
             Throwable failure = null;
@@ -323,9 +340,9 @@ final class ConnectionTab extends Tab {
             connect.setSelected(false);
             state.set(ConnectionState.IDLE);
             if (failure instanceof SchemaException) {
-                error("Schema problem", failure.getMessage());
+                error(I18n.t("tab.schemaProblem"), failure.getMessage());
             } else if (failure != null) {
-                error("Cannot connect", String.valueOf(failure.getMessage()));
+                error(I18n.t("tab.cannotConnect"), String.valueOf(failure.getMessage()));
             }
             return;
         }
@@ -355,8 +372,8 @@ final class ConnectionTab extends Tab {
         protocol.setDisable(false);
         host.setDisable(false);
         port.setDisable(false);
-        status.setText("disconnected");
-        rate.setText("0 msg/s");
+        status.setText(statusText("disconnected"));
+        rate.setText(I18n.t("tab.rate", 0));
         hwm.setText("");
         items.clear();
         shownCount = -1;
@@ -386,11 +403,11 @@ final class ConnectionTab extends Tab {
             return;
         }
         ViewSnapshot v = controller.view();
-        rate.setText(String.format("%,.0f msg/s", v.ratePerSecond()));
-        dropped.setText("dropped: " + v.dropped());
+        rate.setText(I18n.t("tab.rate", v.ratePerSecond()));
+        dropped.setText(I18n.t("tab.dropped", v.dropped()));
         state.set(ConnectionState.of(v));
         String err = v.sessionInfo().get("error");
-        status.setText(err == null ? v.status() : "error: " + err);
+        status.setText(err == null ? statusText(v.status()) : I18n.t("tab.statusError", err));
         String h = v.sessionInfo().get("RCVHWM");
         hwm.setText(h == null ? "" : "RCVHWM " + h);
 
@@ -451,7 +468,7 @@ final class ConnectionTab extends Tab {
             return;
         }
         DecodedNode root = m.result() instanceof DecodeResult.Ok ok ? ok.root()
-                : DecodedNode.leaf("error", null, ((DecodeResult.Failed) m.result()).error());
+                : DecodedNode.leaf(I18n.t("tab.errorNode"), null, ((DecodeResult.Failed) m.result()).error());
         TreeItem<DecodedNode> top = new TreeItem<>(null);
         top.getChildren().add(toItem(root));
         top.setExpanded(true);
@@ -459,7 +476,7 @@ final class ConnectionTab extends Tab {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < m.frames().size(); i++) {
             byte[] f = m.frames().get(i);
-            sb.append("frame ").append(i).append(" (").append(f.length).append(" B)\n").append(HexDump.format(f))
+            sb.append(I18n.t("tab.frame", i, f.length)).append('\n').append(HexDump.format(f))
                     .append('\n');
         }
         hex.setText(sb.toString());
@@ -477,16 +494,16 @@ final class ConnectionTab extends Tab {
     private ConnectionConfig currentConfig() {
         ProtocolPlugin p = protocol.getValue();
         if (p == null) {
-            throw new IllegalArgumentException("no protocol available");
+            throw new IllegalArgumentException(I18n.t("tab.noProtocol"));
         }
         return ConnectionForm.build(base, name, p.id(), host.getText(), port.getText(), bindings.rows(), library);
     }
 
     private void save() {
         TextInputDialog dialog = Theme.style(new TextInputDialog(name == null ? "" : name));
-        dialog.setTitle("Save connection");
+        dialog.setTitle(I18n.t("tab.saveTitle"));
         dialog.setHeaderText(null);
-        dialog.setContentText("Name:");
+        dialog.setContentText(I18n.t("tab.saveName"));
         Optional<String> answer = dialog.showAndWait().map(String::trim).filter(s -> !s.isEmpty());
         if (answer.isEmpty()) {
             return;
@@ -498,7 +515,7 @@ final class ConnectionTab extends Tab {
             setText(name);
             onSaved.accept(cfg);
         } catch (IllegalArgumentException e) {
-            error("Cannot save", e.getMessage());
+            error(I18n.t("tab.cannotSave"), e.getMessage());
         }
     }
 
