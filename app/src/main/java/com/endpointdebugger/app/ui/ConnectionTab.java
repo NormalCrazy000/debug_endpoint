@@ -255,7 +255,7 @@ final class ConnectionTab extends Tab {
     }
 
     private void showConnectLabel(boolean connected) {
-        connect.setText(I18n.t(connected ? "tab.disconnect" : "tab.connect"));
+        connect.setText(connected ? I18n.t("tab.disconnect") : I18n.t("tab.connect"));
         connect.setGraphic(new FontIcon(connected ? Material2AL.LINK_OFF : Material2AL.LINK));
     }
 
@@ -403,7 +403,7 @@ final class ConnectionTab extends Tab {
             return;
         }
         ViewSnapshot v = controller.view();
-        rate.setText(I18n.t("tab.rate", v.ratePerSecond()));
+        rate.setText(I18n.t("tab.rate", Math.round(v.ratePerSecond())));
         dropped.setText(I18n.t("tab.dropped", v.dropped()));
         state.set(ConnectionState.of(v));
         String err = v.sessionInfo().get("error");
