@@ -225,10 +225,7 @@ final class ConnectionTab extends Tab {
         VBox root = new VBox(10, bar, center, statusLine);
         root.setPadding(new Insets(10, 0, 0, 0));
         VBox.setVgrow(center, Priority.ALWAYS);
-        // temporary until MainView hosts the panel in its own column
-        HBox withPanel = new HBox(10, root, panel);
-        HBox.setHgrow(root, Priority.ALWAYS);
-        setContent(withPanel);
+        setContent(root);
     }
 
     private static VBox titled(String title, Node content) {

@@ -96,6 +96,9 @@
     -fx-padding: 6px;
     -color-button-bg: transparent;
     -color-button-border: transparent;
+    -color-button-bg-focused: #262c35;
+    -color-button-border-focused: #262c35;
+    -color-button-fg-focused: #9ecaff;
 }
 
 /* ---------- surfaces ---------- */

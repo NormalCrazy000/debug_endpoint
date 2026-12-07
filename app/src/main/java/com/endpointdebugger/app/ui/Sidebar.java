@@ -8,8 +8,10 @@ import java.io.File;
 import java.util.Optional;
 import java.util.function.Consumer;
 import javafx.collections.FXCollections;
+import javafx.collections.MapChangeListener;
+import javafx.collections.ObservableMap;
+import javafx.scene.control.ContentDisplay;
 import javafx.collections.ObservableList;
-import javafx.geometry.Insets;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
@@ -21,6 +23,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
+import org.kordamp.ikonli.material2.Material2AL;
 
 /** Saved connections and the schema library. */
 final class Sidebar extends VBox {
@@ -29,27 +32,42 @@ final class Sidebar extends VBox {
     private final ObservableList<ConnectionConfig> connections = FXCollections.observableArrayList();
     private final ObservableList<SchemaEntry> schemas = FXCollections.observableArrayList();
 
-    Sidebar(ConnectionStore store, SchemaLibrary schemaLibrary, Consumer<ConnectionConfig> onOpen) {
-        super(6);
+    Sidebar(ConnectionStore store, SchemaLibrary schemaLibrary, Consumer<ConnectionConfig> onOpen, Runnable onNew,
+            ObservableMap<String, ConnectionState> states) {
+        super(8);
         this.store = store;
         this.schemaLibrary = schemaLibrary;
-        setPadding(new Insets(8));
-        setPrefWidth(220);
+        getStyleClass().add("surface");
+        setPrefWidth(240);
+        setMinWidth(240);
 
         ListView<ConnectionConfig> connList = new ListView<>(connections);
         connList.setCellFactory(v -> new ListCell<>() {
             @Override
             protected void updateItem(ConnectionConfig c, boolean empty) {
                 super.updateItem(c, empty);
-                setText(empty || c == null ? null : c.name());
+                if (empty || c == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    StatusDot dot = new StatusDot();
+                    dot.setState(states.getOrDefault(c.name(), ConnectionState.IDLE));
+                    setText(c.name());
+                    setGraphic(dot);
+                }
             }
         });
+        // a single click opens the connection, or brings its tab to the front
         connList.setOnMouseClicked(e -> {
-            ConnectionConfig c = connList.getSelectionModel().getSelectedItem();
-            if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2 && c != null) {
-                onOpen.accept(c);
+            if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 1
+                    && e.getPickResult().getIntersectedNode() != null) {
+                var cell = findCell(e.getPickResult().getIntersectedNode());
+                if (cell != null && !cell.isEmpty() && cell.getItem() != null) {
+                    onOpen.accept(cell.getItem());
+                }
             }
         });
+        states.addListener((MapChangeListener<String, ConnectionState>) c -> connList.refresh());
         MenuItem delete = new MenuItem("Delete");
         delete.setOnAction(e -> {
             ConnectionConfig c = connList.getSelectionModel().getSelectedItem();
@@ -65,7 +83,17 @@ final class Sidebar extends VBox {
             @Override
             protected void updateItem(SchemaEntry s, boolean empty) {
                 super.updateItem(s, empty);
-                setText(empty || s == null ? null : s.name() + "  (" + s.format() + ")");
+                if (empty || s == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    Label chip = new Label(chipText(s.format()));
+                    chip.getStyleClass().add("chip");
+                    setText(s.name());
+                    setGraphic(chip);
+                    setContentDisplay(ContentDisplay.RIGHT);
+                    setGraphicTextGap(8);
+                }
             }
         });
         MenuItem remove = new MenuItem("Remove");
@@ -77,13 +105,32 @@ final class Sidebar extends VBox {
             }
         });
         schemaList.setContextMenu(new ContextMenu(remove));
-        Button add = new Button("+ Add");
+        Button newConn = ConnectionPanel.iconButton(Material2AL.ADD, "New connection");
+        newConn.setOnAction(e -> onNew.run());
+        Button add = ConnectionPanel.iconButton(Material2AL.ADD, "Add schema");
         add.setOnAction(e -> addSchema());
 
         VBox.setVgrow(connList, Priority.ALWAYS);
         VBox.setVgrow(schemaList, Priority.ALWAYS);
-        getChildren().addAll(new Label("Connections"), connList, new Label("Schemas"), schemaList, add);
+        getChildren().addAll(ConnectionPanel.header("CONNECTIONS", newConn), connList,
+                ConnectionPanel.header("SCHEMAS", add), schemaList);
         reload();
+    }
+
+    private static String chipText(String format) {
+        return switch (format) {
+            case "sbe" -> "SBE";
+            case "protobuf" -> "PB";
+            default -> format.toUpperCase();
+        };
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ListCell<ConnectionConfig> findCell(javafx.scene.Node n) {
+        while (n != null && !(n instanceof ListCell)) {
+            n = n.getParent();
+        }
+        return (ListCell<ConnectionConfig>) n;
     }
 
     ObservableList<SchemaEntry> schemas() {
