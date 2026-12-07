@@ -37,7 +37,7 @@ user picks the language from a selector in the sidebar, and the choice is saved 
 - [x] 3. Replace the hard-coded texts in `MainView`, `Sidebar`, `ConnectionPanel`, `BindingsEditor` and `ConnectionTab` (status
   mapping included) with `I18n.t` → verify: a test that maps every `CaptureController` status to a key in both bundles; manual
   check: run the app with `settings.json` set to `it`, then `en`, and see no English text left in Italian (technical terms aside).
-- [ ] 4. Language selector at the bottom of the sidebar, which saves the choice and shows the restart label → verify: a test
+- [x] 4. Language selector at the bottom of the sidebar, which saves the choice and shows the restart label → verify: a test
   of the logic deciding whether the label appears (choice ≠ current language); manual check: change language, restart,
   see the new language.
 - [ ] 5. README: how to change language → verify: reread the section.

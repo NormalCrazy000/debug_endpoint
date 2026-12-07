@@ -4,6 +4,7 @@ import com.endpointdebugger.core.model.ConnectionConfig;
 import com.endpointdebugger.core.store.ConnectionStore;
 import com.endpointdebugger.core.store.SchemaEntry;
 import com.endpointdebugger.core.store.SchemaLibrary;
+import com.endpointdebugger.core.store.SettingsStore;
 import java.io.File;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -32,7 +33,8 @@ final class Sidebar extends VBox {
     private final ObservableList<ConnectionConfig> connections = FXCollections.observableArrayList();
     private final ObservableList<SchemaEntry> schemas = FXCollections.observableArrayList();
 
-    Sidebar(ConnectionStore store, SchemaLibrary schemaLibrary, Consumer<ConnectionConfig> onOpen, Runnable onNew,
+    Sidebar(ConnectionStore store, SchemaLibrary schemaLibrary, SettingsStore settings,
+            Consumer<ConnectionConfig> onOpen, Runnable onNew,
             ObservableMap<String, ConnectionState> states) {
         super(8);
         this.store = store;
@@ -113,7 +115,7 @@ final class Sidebar extends VBox {
         VBox.setVgrow(connList, Priority.ALWAYS);
         VBox.setVgrow(schemaList, Priority.ALWAYS);
         getChildren().addAll(ConnectionPanel.header(I18n.t("sidebar.connections"), newConn), connList,
-                ConnectionPanel.header(I18n.t("sidebar.schemas"), add), schemaList);
+                ConnectionPanel.header(I18n.t("sidebar.schemas"), add), schemaList, new LanguageSelector(settings));
         reload();
     }
 

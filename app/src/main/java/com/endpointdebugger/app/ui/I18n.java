@@ -34,4 +34,9 @@ public final class I18n {
     public static String t(String key, Object... args) {
         return new MessageFormat(bundle.getString(key), language.locale()).format(args);
     }
+
+    /** A text in a language other than the UI's, e.g. a hint about switching to it. */
+    static String t(Language in, String key, Object... args) {
+        return new MessageFormat(bundle(in).getString(key), in.locale()).format(args);
+    }
 }

@@ -5,6 +5,7 @@ import com.endpointdebugger.core.model.ConnectionConfig;
 import com.endpointdebugger.core.protocol.ProtocolRegistry;
 import com.endpointdebugger.core.store.ConnectionStore;
 import com.endpointdebugger.core.store.SchemaLibrary;
+import com.endpointdebugger.core.store.SettingsStore;
 import java.util.List;
 import java.util.Map;
 import javafx.collections.FXCollections;
@@ -29,12 +30,12 @@ public final class MainView extends HBox {
     private final ObservableMap<String, ConnectionState> states = FXCollections.observableHashMap();
 
     public MainView(ProtocolRegistry protocols, DecoderRegistry decoders, ConnectionStore store,
-                    SchemaLibrary schemaLibrary) {
+                    SchemaLibrary schemaLibrary, SettingsStore settings) {
         super(10);
         this.protocols = protocols;
         this.decoders = decoders;
         this.store = store;
-        this.sidebar = new Sidebar(store, schemaLibrary, this::open, this::openNew, states);
+        this.sidebar = new Sidebar(store, schemaLibrary, settings, this::open, this::openNew, states);
         setPadding(new Insets(10));
 
         Label placeholder = new Label(I18n.t("main.placeholder"));

@@ -24,11 +24,12 @@ public final class EndpointDebuggerApp extends Application {
         Theme.install();
         Path dir = AppPaths.defaultDir();
         // the language is fixed for the whole run: a change in the selector applies at the next start
-        Language language = Language.resolve(new SettingsStore(dir).load().language(), Locale.getDefault());
+        SettingsStore settings = new SettingsStore(dir);
+        Language language = Language.resolve(settings.load().language(), Locale.getDefault());
         Locale.setDefault(language.locale());
         I18n.init(language);
         view = new MainView(ProtocolRegistry.loadFromServiceLoader(), DecoderRegistry.loadFromServiceLoader(),
-                new ConnectionStore(dir), new SchemaLibrary(dir));
+                new ConnectionStore(dir), new SchemaLibrary(dir), settings);
         Scene scene = new Scene(view, 1200, 800);
         Theme.apply(scene);
         stage.setTitle("Endpoint Debugger");
