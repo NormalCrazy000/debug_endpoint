@@ -27,7 +27,7 @@ user picks the language from a selector in the sidebar, and the choice is saved 
 - Languages other than Italian and English.
 
 ## Steps
-- [ ] 1. `Settings` record and `SettingsStore` in `core/store` (load/save of `settings.json`; `JsonFiles` gets read/write of one
+- [x] 1. `Settings` record and `SettingsStore` in `core/store` (load/save of `settings.json`; `JsonFiles` gets read/write of one
   object) → verify: `SettingsStoreTest`: missing file gives no language, save then load round-trips, a corrupt file is set aside
   and gives no language.
 - [ ] 2. `Language` (EN/IT, `resolve(saved, osLocale)`) and `I18n` with the two bundles; `EndpointDebuggerApp` loads the

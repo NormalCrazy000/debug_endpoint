@@ -13,7 +13,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Shared read-list / write-list helper for the JSON stores. */
+/** Shared read / write helper for the JSON stores. */
 final class JsonFiles {
 
     private static final ObjectMapper MAPPER = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
@@ -40,14 +40,36 @@ final class JsonFiles {
         }
     }
 
-    /** Writes the list to a temp file in the same directory, then atomically moves it into place. */
+    /**
+     * Reads one JSON object. A missing file yields {@code null}. A file that is not valid JSON is set aside as in
+     * {@link #readList} and {@code null} is returned. Other I/O failures propagate.
+     */
+    static <T> T read(Path file, Class<T> type) {
+        if (!Files.exists(file)) {
+            return null;
+        }
+        try {
+            return MAPPER.readValue(file.toFile(), type);
+        } catch (JsonProcessingException e) {
+            setAside(file);
+            return null;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     static void writeList(Path file, List<?> items) {
+        write(file, items);
+    }
+
+    /** Writes the value to a temp file in the same directory, then atomically moves it into place. */
+    static void write(Path file, Object value) {
         try {
             Path dir = file.toAbsolutePath().getParent();
             Files.createDirectories(dir);
             Path tmp = Files.createTempFile(dir, file.getFileName().toString(), ".tmp");
             try {
-                MAPPER.writeValue(tmp.toFile(), items);
+                MAPPER.writeValue(tmp.toFile(), value);
                 try {
                     Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
                 } catch (AtomicMoveNotSupportedException e) {
