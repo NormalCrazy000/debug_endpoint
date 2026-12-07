@@ -30,7 +30,7 @@ user picks the language from a selector in the sidebar, and the choice is saved 
 - [x] 1. `Settings` record and `SettingsStore` in `core/store` (load/save of `settings.json`; `JsonFiles` gets read/write of one
   object) → verify: `SettingsStoreTest`: missing file gives no language, save then load round-trips, a corrupt file is set aside
   and gives no language.
-- [ ] 2. `Language` (EN/IT, `resolve(saved, osLocale)`) and `I18n` with the two bundles; `EndpointDebuggerApp` loads the
+- [x] 2. `Language` (EN/IT, `resolve(saved, osLocale)`) and `I18n` with the two bundles; `EndpointDebuggerApp` loads the
   setting, resolves the language, sets the default Locale and initialises `I18n` before building the UI → verify:
   `LanguageTest` (saved wins, unknown or null falls back to the OS, `it` → IT, anything else → EN) and `I18nTest` (both bundles have
   the same keys, `t` formats arguments, every key used is in the bundle).
