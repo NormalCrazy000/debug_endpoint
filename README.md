@@ -20,19 +20,19 @@ To check the app end to end by hand, follow **[`manual-test/README.md`](manual-t
 
 ## Using the app
 
-The window has a sidebar on the left and one tab per connection on the right.
+The window has three columns: saved connections and schemas on the left, the open connections as tabs in the middle, and the selected connection's settings in a panel on the right. The `⇥` button at the top of the panel collapses it to a thin strip; `⇤` brings it back.
 
-1. **Register schemas once.** Press `+ Add` at the bottom of the left column, below the `Schemas` list, and choose a schema file: SBE `.xml`, or Protobuf `.proto`/`.desc`/`.pb`. The format is taken from the extension. The library is shared by every connection.
-2. **Open a connection.** Press `+ New connection`, then set host and port.
-3. **Bind topics to schemas.** Each row is a topic prefix plus a format, a schema and a message type:
-   - The schema menu lists only registered schemas of the row's format.
+1. **Register schemas once.** Press `+` next to `Schemas` in the left column and choose a schema file: SBE `.xml`, or Protobuf `.proto`/`.desc`/`.pb`. The format is taken from the extension. The library is shared by every connection.
+2. **Open a connection.** Press `+` next to `Connections`, then set host and port in the right panel.
+3. **Bind topics to schemas.** In the right panel, under `Topic → schema`, each card is a topic prefix plus a format, a schema and a message type:
+   - The schema menu lists only registered schemas of the card's format.
    - For SBE the type is picked per message by its `templateId`, so the type menu shows `(by templateId)`.
    - For Protobuf, choose the fully qualified message type.
-   - Add rows with `+ topic`. An empty topic subscribes to everything. When several rows match a topic, the longest prefix wins.
-4. **Connect.** Press `Connect`. Rows show `Time`, `Topic`, `Type` and `Size`. Select a row to see the decoded tree and the hex dump of every frame. A message that fails to decode stays in the list with a warning sign and its error.
-5. **Filter**, for example `symbol = EURUSD` or `quantity > 300000 AND side = BUY`. The operators are `=`, `!=`, `contains`, `>` and `<`, joined with `AND`. An invalid expression turns the field red (hover for the message) and keeps the previous rows.
+   - Add cards with `+` next to `Topic → schema`; `✕` removes one. An empty topic subscribes to everything. When several topics match, the longest prefix wins.
+4. **Connect.** Press `Connect` at the bottom of the right panel. While connected, the endpoint and the topics are locked. A dot shows the state in the sidebar, on the tab and in the status line at the bottom: grey not connected, blue connecting, green connected, pink error. Rows show `Time`, `Topic`, `Type` and `Size`. Select a row to see the decoded tree and the hex dump of every frame. A message that fails to decode stays in the list with a warning sign and its error.
+5. **Filter** in the search field above the table, for example `symbol = EURUSD` or `quantity > 300000 AND side = BUY`. The operators are `=`, `!=`, `contains`, `>` and `<`, joined with `AND`. An invalid expression turns the field red (hover for the message) and keeps the previous rows.
 6. **Pause and Clear.** `Pause` freezes the rows while receiving continues; `Clear` empties the list.
-7. **Save.** `Save` stores the connection; double-click it in the sidebar to reopen it.
+7. **Save.** `Save` stores the connection. Click it in the sidebar to open it; if it is already open, its tab comes to the front.
 
 ## For development
 

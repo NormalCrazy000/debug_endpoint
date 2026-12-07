@@ -55,27 +55,23 @@ In **another** terminal, from the project root:
 
 ### 3. Register the two schemas
 
-Schemas are registered once, in the left column. The `+ Add` button is **at the bottom of the left column**, below the `Schemas` list:
+Schemas are registered once, in the left column. The `+` button is **next to the `SCHEMAS` title**:
 
 ```
-┌─────────────────────┬──────────────────────────────
-│ Connections         │ [+ New connection]
-│ ┌─────────────────┐ │
-│ │                 │ │
-│ └─────────────────┘ │
-│ Schemas             │
-│ ┌─────────────────┐ │
-│ │ quote.xml  (sbe)│ │
-│ │ order.proto  (protobuf)
-│ └─────────────────┘ │
-│ [+ Add]   ◀── here  │
-└─────────────────────┴──────────────────────────────
+┌──────────────────────┐
+│ CONNECTIONS       +  │
+│                      │
+│                      │
+│ SCHEMAS           +  │ ◀── here
+│ quote.xml    SBE     │
+│ order.proto  PB      │
+└──────────────────────┘
 ```
 
-1. Press `+ Add` and choose `manual-test/schemas/quote.xml`.
-2. Press `+ Add` again and choose `manual-test/schemas/order.proto`.
+1. Press `+` next to `SCHEMAS` and choose `manual-test/schemas/quote.xml`.
+2. Press it again and choose `manual-test/schemas/order.proto`.
 
-The `Schemas` list should show `quote.xml  (sbe)` and `order.proto  (protobuf)`. The app remembers the library after it closes, so you do this step only once.
+The `Schemas` list should show `quote.xml` with the tag `SBE` and `order.proto` with the tag `PB`. The app remembers the library after it closes, so you do this step only once.
 
 > **If the list holds other schemas**, for example `market-data.xml` or `trade.proto` from the development demo, they also appear in the row menus. For this test always choose only `quote.xml` and `order.proto`. To remove the others: right-click the schema in the `Schemas` list → `Remove`.
 >
@@ -83,29 +79,40 @@ The `Schemas` list should show `quote.xml  (sbe)` and `order.proto  (protobuf)`.
 
 ### 4. Create the connection
 
-Press `+ New connection` at the top. A tab opens with:
+Press `+` next to `CONNECTIONS` in the left column. A tab opens in the middle, and its settings appear in the panel on the right:
 
 ```
-[ZeroMQ SUB ▾] tcp:// [127.0.0.1] : [5556] [Connect] [Save]
-Topic [            ] [sbe ▾] [schema ▾] [(by templateId)] [x]
-[+ topic]
+┌ CONNECTION              ⇥ ┐
+│ [ZeroMQ SUB ▾]            │
+│ tcp:// [127.0.0.1] : [5556]│
+│ TOPIC → SCHEMA          + │
+│ ┌ [topic prefix]      ✕ ┐ │
+│ │ [sbe ▾] [schema ▾]     │ │
+│ │ [(by templateId)]      │ │
+│ └────────────────────────┘ │
+│ [ Connect ]                │
+│ [ Save ]                   │
+└────────────────────────────┘
 ```
 
 1. **Change the port from `5556` to `5557`.** The suggested port belongs to the development demo, not to this guide's publisher.
-2. In row 1, which is already there, type `md.quote.` in the Topic field. Keep the format `sbe` and choose `quote.xml` in the schema menu. The type stays `(by templateId)`, because for SBE the type is read from each message.
-3. Press `+ topic` to add row 2. Type `orders.`, then choose the format `protobuf`, the schema `order.proto` and the type `manualtest.Order`. The type menu may show `loading...` for a moment while it reads the `.proto`.
+2. In card 1, which is already there, type `md.quote.` in the topic field. Keep the format `sbe` and choose `quote.xml` in the schema menu. The type stays `(by templateId)`, because for SBE the type is read from each message.
+3. Press `+` next to `TOPIC → SCHEMA` to add card 2. Type `orders.`, then choose the format `protobuf`, the schema `order.proto` and the type `manualtest.Order`. The type menu may show `loading...` for a moment while it reads the `.proto`.
 
-Expected result:
+Expected result in the panel:
 
 ```
-[ZeroMQ SUB ▾] tcp:// [127.0.0.1] : [5557] [Connect] [Save]
-Topic [md.quote.] [sbe ▾]      [quote.xml ▾]   [(by templateId)]   [x]
-Topic [orders.  ] [protobuf ▾] [order.proto ▾] [manualtest.Order ▾] [x]
+tcp:// [127.0.0.1] : [5557]
+┌ [md.quote.]          ✕ ┐   ┌ [orders.]            ✕ ┐
+│ [sbe ▾] [quote.xml ▾]   │   │ [protobuf ▾] [order.proto ▾] │
+│ [(by templateId)]       │   │ [manualtest.Order ▾]  │
+└─────────────────────────┘   └───────────────────────┘
 ```
+(the two cards are stacked one above the other)
 
 ### 5. Connect
 
-Press `Connect`; the button turns into `Disconnect`. In the bar below the topic rows, the status goes from `waiting for messages` to `receiving`, and `msg/s` shows about 10. Rows arrive in the table, with the columns `Time`, `Topic`, `Type`, `Size`:
+Press `Connect` at the bottom of the right panel; the button turns into `Disconnect`. In the status line at the bottom of the middle column, the dot turns green and the status goes from `waiting for messages` to `receiving`, and `msg/s` shows about 10. Rows arrive in the table, with the columns `Time`, `Topic`, `Type`, `Size`:
 
 ```
 10:41:02.120  md.quote.EURUSD  Quote             83 B
@@ -116,7 +123,7 @@ Select a row: below, the decoded field tree appears on the left and the hex dump
 
 ### 6. (Optional) Save the connection
 
-Press `Save` and give it a name, for example `manual-test`. The connection appears in the `Connections` list; double-click it to reopen it already configured.
+Press `Save` and give it a name, for example `manual-test`. The connection appears in the `Connections` list; click it to open it already configured (if its tab is still open, the tab comes to the front).
 
 ## Expected values
 
@@ -167,7 +174,7 @@ Example with `--format both`, checked with the app's decoders:
 - [ ] An Order's fields match the table for its `order_id`, including `trader`, both `tags` and `created_at`.
 - [ ] Press `Pause`, take one `sent …` line from the publisher and find the rows with that `quoteId` and `order_id`: symbol, bid, ask, side and quantity match. At 10 msg/s the newest rows are usually a few messages past the last printed line.
 - [ ] The hex pane shows two frames: the topic text, then the payload.
-- [ ] Filters, typed in the `Filter:` field:
+- [ ] Filters, typed in the search field above the table:
   - `symbol = GBPUSD`: GBPUSD rows only, of both types;
   - `quantity > 300000`: only Orders with 400000 or 500000;
   - `side = BUY AND symbol = EURUSD`;
@@ -177,7 +184,7 @@ Example with `--format both`, checked with the app's decoders:
   - `symbol =` (incomplete): the field turns red and the rows do not change.
 - [ ] `Pause` freezes the rows while `msg/s` keeps updating and the status is `paused`; pressing it again resumes.
 - [ ] `Clear` empties the list, and new rows keep arriving.
-- [ ] Save the connection, close and reopen the app, double-click the connection: the same two rows come back, including the type `manualtest.Order`.
+- [ ] Save the connection, close and reopen the app, click the connection: the same two cards come back, including the type `manualtest.Order`.
 - [ ] Stop the publisher (Ctrl-C): the app stays open and `msg/s` drops to 0. Start it again: rows resume on their own, without reconnecting.
 - [ ] Optional load test: restart the publisher with `./gradlew run --args="--rate 20000"`. The UI stays responsive and `dropped:` stays at or near 0.
 
@@ -194,7 +201,7 @@ Topic rows can only be edited while disconnected: if you are connected, press `D
    ./gradlew run --args="--format sbe"
    ```
    The first line now says `format sbe: only md.quote.<SYMBOL> = SBE Quote`.
-2. In the app, on port `5557`, keep **a single row**: **empty** Topic, format `sbe`, schema `quote.xml`. Remove the other rows with `x`.
+2. In the app, on port `5557`, keep **a single card**: **empty** topic, format `sbe`, schema `quote.xml`. Remove the other cards with `✕`.
 3. Press `Connect`.
 
 You should see only `Quote` rows, with the topics `md.quote.EURUSD`, `md.quote.GBPUSD` and `md.quote.USDJPY` in rotation (a different symbol with every message), and no ⚠. Example: `quoteId = 28` → `GBPUSD`, `side = BUY`, `bid = 1.087`.
@@ -205,41 +212,41 @@ You should see only `Quote` rows, with the topics `md.quote.EURUSD`, `md.quote.G
    ```
    ./gradlew run --args="--format protobuf"
    ```
-2. Change the row: Topic still **empty**, format `protobuf`, schema `order.proto`, type `manualtest.Order`.
+2. Change the card: topic still **empty**, format `protobuf`, schema `order.proto`, type `manualtest.Order`.
 3. Press `Connect`.
 
 You should see only `manualtest.Order` rows on `orders.EURUSD`, `orders.GBPUSD` and `orders.USDJPY` in rotation, and no ⚠. Example: `order_id = 29` → `USDJPY`, `side = BUY`, `quantity = 500000`.
 
 **Counter-check (optional)**
 
-With the same empty-topic row, restart the publisher **without** `--format` (that is, `both`). Half of the rows will have ⚠: a channel carrying two formats cannot be read with a single schema. See the matching entry in [Troubleshooting](#troubleshooting).
+With the same empty-topic card, restart the publisher **without** `--format` (that is, `both`). Half of the rows will have ⚠: a channel carrying two formats cannot be read with a single schema. See the matching entry in [Troubleshooting](#troubleshooting).
 
 **Back to the main test**
 
-Restart the publisher **without** `--format` and put back the two rows from step 4 (`md.quote.` and `orders.`). If you saved the `manual-test` connection, do not press `Save` while the empty-topic row is in place, or you will overwrite it. To save the empty-topic setup, use a different name, for example `manual-test-empty`.
+Restart the publisher **without** `--format` and put back the two cards from step 4 (`md.quote.` and `orders.`). If you saved the `manual-test` connection, do not press `Save` while the empty-topic card is in place, or you will overwrite it. To save the empty-topic setup, use a different name, for example `manual-test-empty`.
 
 ## Troubleshooting
 
-**The row's schema menu is empty.**
-Cause: no schema of that format is registered in the library. The menu shows only schemas registered with `+ Add`, filtered by format (`sbe` → `.xml`, `protobuf` → `.proto`).
-Fix: step 3, `+ Add` at the bottom of the left column. Also check the row's format: with `sbe` the menu shows the registered `.xml` schemas (`quote.xml` must be there), with `protobuf` the `.proto` ones (`order.proto` must be there). If other schemas appear too, such as `market-data.xml` or `trade.proto` from the demo, ignore them.
+**The card's schema menu is empty.**
+Cause: no schema of that format is registered in the library. The menu shows only schemas registered with `+` next to `SCHEMAS`, filtered by format (`sbe` → `.xml`, `protobuf` → `.proto`).
+Fix: step 3, `+` next to `SCHEMAS` in the left column. Also check the card's format: with `sbe` the menu shows the registered `.xml` schemas (`quote.xml` must be there), with `protobuf` the `.proto` ones (`order.proto` must be there). If other schemas appear too, such as `market-data.xml` or `trade.proto` from the demo, ignore them.
 
 **Every row has ⚠ and the error says `IndexOutOfBoundsException: Range [...] out of bounds`, or `unknown templateId`.**
 Cause: the schema bound to the topic is not the one the publisher encodes with. A typical case is the `demo-publisher` topic `prices.EUR` (port 5556) bound to this guide's `quote.xml`. Both schemas have a message with templateId 1, so the decoder reads a `MarketData` as if it were a `Quote` and runs past the end of the message.
 Fix: use only the configuration from the "At a glance" table: port `5557`, `md.quote.` → `quote.xml`, `orders.` → `order.proto`.
-In the [empty-topic test](#empty-topic-test) the usual cause is different: the row's format does not match the publisher's. For example, an `sbe` row with the publisher started with `--format protobuf`; the error can then also be `invalid protobuf for manualtest.Order: …`. There, the row's format must be the same as the publisher's `--format`.
+In the [empty-topic test](#empty-topic-test) the usual cause is different: the card's format does not match the publisher's. For example, an `sbe` card with the publisher started with `--format protobuf`; the error can then also be `invalid protobuf for manualtest.Order: …`. There, the card's format must be the same as the publisher's `--format`.
 
-**With the empty topic, half of the rows have ⚠: `unknown templateId <number>` (`sbe` row) or `invalid protobuf for manualtest.Order: Protocol message tag had invalid wire type.` (`protobuf` row).**
-Cause: the publisher sends both formats (`--format both`, the default), but an empty-topic row decodes everything with a single schema, so the other format's messages cannot be read.
-Fix: restart the publisher with `--format sbe` or `--format protobuf`, matching the row's format. If the channel really carries two formats, use two rows with the topics `md.quote.` and `orders.`, as in step 4.
+**With the empty topic, half of the rows have ⚠: `unknown templateId <number>` (`sbe` card) or `invalid protobuf for manualtest.Order: Protocol message tag had invalid wire type.` (`protobuf` card).**
+Cause: the publisher sends both formats (`--format both`, the default), but an empty-topic card decodes everything with a single schema, so the other format's messages cannot be read.
+Fix: restart the publisher with `--format sbe` or `--format protobuf`, matching the card's format. If the channel really carries two formats, use two cards with the topics `md.quote.` and `orders.`, as in step 4.
 
 **The status stays at `waiting for messages` and nothing arrives.**
 Cause: the publisher is not running, the port is wrong (a new connection suggests `5556`, this guide needs `5557`), or the topics do not match. ZeroMQ reports no error when nobody is on the other side; it just keeps waiting.
 Fix: check that the publisher's terminal prints `sent …` and that the port is `5557`. Then check the topics: exactly `md.quote.` and `orders.`, with the trailing dot, or empty for the empty-topic test.
 
 **Only Quotes arrive, or only Orders.**
-Cause: the publisher was started with `--format sbe` or `--format protobuf`, so it sends a single type. Or one of the two rows is missing in the app, or its topic is misspelled.
-Fix: for the main test, start the publisher without `--format` (its first line must say `format both`) and check that both rows from step 4 are there.
+Cause: the publisher was started with `--format sbe` or `--format protobuf`, so it sends a single type. Or one of the two cards is missing in the app, or its topic is misspelled.
+Fix: for the main test, start the publisher without `--format` (its first line must say `format both`) and check that both cards from step 4 are there.
 
 **Pressing `Connect` shows "Cannot connect" with `topic '…': choose a schema` or `choose a message type`.**
 Cause: that row has no schema, or (`protobuf` row) no message type.
