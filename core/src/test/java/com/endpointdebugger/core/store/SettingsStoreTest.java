@@ -25,6 +25,12 @@ class SettingsStoreTest {
     }
 
     @Test
+    void unknownFieldsAreIgnored() throws IOException {
+        Files.writeString(dir.resolve("settings.json"), "{\"language\":\"it\",\"other\":1}");
+        assertThat(new SettingsStore(dir).load().language()).isEqualTo("it");
+    }
+
+    @Test
     void corruptFileIsSetAsideAndHasNoLanguage() throws IOException {
         Files.writeString(dir.resolve("settings.json"), "{not json");
         assertThat(new SettingsStore(dir).load().language()).isNull();
