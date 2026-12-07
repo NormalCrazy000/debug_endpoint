@@ -82,7 +82,7 @@ The `Schemas` list should show `quote.xml` with the tag `SBE` and `order.proto` 
 Press `+` next to `CONNECTIONS` in the left column. A tab opens in the middle, and its settings appear in the panel on the right:
 
 ```
-┌ CONNECTION              ⇥ ┐
+┌ CONNECTION              › ┐
 │ [ZeroMQ SUB ▾]            │
 │ tcp:// [127.0.0.1] : [5556]│
 │ TOPIC → SCHEMA          + │

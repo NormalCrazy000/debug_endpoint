@@ -64,7 +64,8 @@ final class BindingsEditor extends VBox {
     }
 
     void setEditable(boolean editable) {
-        setDisable(!editable);
+        // disable the cards, not the scroll pane: the topics must stay scrollable while connected
+        rowBox.setDisable(!editable);
         add.setDisable(!editable);
     }
 

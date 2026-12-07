@@ -20,7 +20,7 @@ To check the app end to end by hand, follow **[`manual-test/README.md`](manual-t
 
 ## Using the app
 
-The window has three columns: saved connections and schemas on the left, the open connections as tabs in the middle, and the selected connection's settings in a panel on the right. The `⇥` button at the top of the panel collapses it to a thin strip; `⇤` brings it back.
+The window has three columns: saved connections and schemas on the left, the open connections as tabs in the middle, and the selected connection's settings in a panel on the right. The arrow at the top right of the panel collapses it to a thin strip; the arrow on the strip brings it back.
 
 1. **Register schemas once.** Press `+` next to `Schemas` in the left column and choose a schema file: SBE `.xml`, or Protobuf `.proto`/`.desc`/`.pb`. The format is taken from the extension. The library is shared by every connection.
 2. **Open a connection.** Press `+` next to `Connections`, then set host and port in the right panel.
