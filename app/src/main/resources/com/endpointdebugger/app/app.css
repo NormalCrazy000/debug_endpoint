@@ -38,9 +38,13 @@
     -fx-padding: 7px 14px 7px 14px;
 }
 
-.toggle-button:selected {
-    -color-button-bg: #2b3e56;
-    -color-button-border: #2b3e56;
+.toggle-button {
+    -color-button-bg-selected: #2b3e56;
+    -color-button-fg-selected: #9ecaff;
+}
+
+.toggle-button:selected, .toggle-button:selected:focused {
+    -fx-background-color: -color-button-bg-selected;
 }
 
 .text-input, .combo-box-base, .choice-box, .spinner {
@@ -83,10 +87,9 @@
     -fx-font-weight: bold;
 }
 
-.toggle-button.primary:selected {
-    -color-button-bg: #262c35;
-    -color-button-border: #262c35;
-    -color-button-fg: #e1e2e8;
+.toggle-button.primary {
+    -color-button-bg-selected: #9ecaff;
+    -color-button-fg-selected: #003258;
 }
 
 .icon-button {

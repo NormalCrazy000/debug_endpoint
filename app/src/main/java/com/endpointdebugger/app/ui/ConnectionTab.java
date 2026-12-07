@@ -38,6 +38,7 @@ import javafx.scene.control.ScrollBar;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
@@ -51,8 +52,17 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
+import atlantafx.base.controls.CustomTextField;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import org.kordamp.ikonli.javafx.FontIcon;
+import org.kordamp.ikonli.material2.Material2AL;
+import org.kordamp.ikonli.material2.Material2MZ;
 
-/** One endpoint connection: configuration, live message table and decoded detail. */
+/** One endpoint connection: its live message view (the tab content) and its configuration panel. */
 final class ConnectionTab extends Tab {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
     private static final ZoneId ZONE = ZoneId.systemDefault();
@@ -71,8 +81,12 @@ final class ConnectionTab extends Tab {
     private final TextField host = new TextField("127.0.0.1");
     private final TextField port = new TextField("5556");
     private final ToggleButton connect = new ToggleButton("Connect");
+    private final Label endpointPrefix = new Label();
+    private final ObjectProperty<ConnectionState> state = new SimpleObjectProperty<>(ConnectionState.IDLE);
+    private final BooleanProperty panelCollapsed = new SimpleBooleanProperty(false);
+    private ConnectionPanel panel;
     private final BindingsEditor bindings;
-    private final TextField filter = new TextField();
+    private final CustomTextField filter = new CustomTextField();
     private final Tooltip filterTip = new Tooltip();
     private final ToggleButton pause = new ToggleButton("Pause");
     private final Label rate = new Label("0 msg/s");
@@ -121,6 +135,7 @@ final class ConnectionTab extends Tab {
         host.setText(initial.host());
         port.setText(String.valueOf(initial.port()));
         port.setPrefColumnCount(5);
+        endpointPrefix.setText(endpointPrefix());
         List<ConnectionForm.Row> initialRows = ConnectionForm.rowsOf(initial, library);
         // a connection needs at least one topic; an empty topic subscribes to everything
         bindings.setRows(initialRows.isEmpty() ? List.of(new ConnectionForm.Row("", "sbe", null, null)) : initialRows);
@@ -138,32 +153,31 @@ final class ConnectionTab extends Tab {
                 doDisconnect();
             }
         });
-        Button save = new Button("Save");
+        showConnectLabel(false);
+        Button save = new Button("Save", new FontIcon(Material2MZ.SAVE));
         save.setOnAction(e -> save());
-        HBox top = new HBox(8, protocol, new Label(endpointPrefix()), host, new Label(":"), port, connect, save);
-        top.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        panel = new ConnectionPanel(protocol, endpointPrefix, host, port, bindings, connect, save, panelCollapsed);
 
         filter.setPromptText("filter, e.g. symbol = EURUSD");
         filter.setTooltip(filterTip);
         filter.textProperty().addListener((o, a, b) -> applyFilter());
+        filter.setLeft(new FontIcon(Material2MZ.SEARCH));
         HBox.setHgrow(filter, Priority.ALWAYS);
+        pause.setGraphic(new FontIcon(Material2MZ.PAUSE));
         pause.setOnAction(e -> {
             if (controller != null) {
                 controller.setPaused(pause.isSelected());
             }
         });
-        Button clear = new Button("Clear");
+        Button clear = new Button("Clear", new FontIcon(Material2AL.DELETE_SWEEP));
         clear.setOnAction(e -> {
             if (controller != null) {
                 controller.clear();
             }
             filterChanged = true;
         });
-        HBox bar = new HBox(8, new Label("Filter:"), filter, pause, clear, rate, dropped, status, hwm);
+        HBox bar = new HBox(8, filter, pause, clear);
         bar.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-
-        VBox config = new VBox(8, top, bindings, bar);
-        config.setPadding(new Insets(8));
 
         buildTable();
         tree.setShowRoot(false);
@@ -182,14 +196,53 @@ final class ConnectionTab extends Tab {
         });
         hex.setEditable(false);
         hex.getStyleClass().add("hex");
-        SplitPane detail = new SplitPane(tree, hex);
-        SplitPane center = new SplitPane(table, detail);
+        SplitPane detail = new SplitPane(titled("DECODED", tree), titled("HEX", hex));
+        detail.setDividerPositions(0.55);
+        VBox tableBox = new VBox(table);
+        tableBox.getStyleClass().add("surface");
+        VBox.setVgrow(table, Priority.ALWAYS);
+        SplitPane center = new SplitPane(tableBox, detail);
         center.setOrientation(Orientation.VERTICAL);
         center.setDividerPositions(0.6);
 
-        VBox root = new VBox(config, center);
+        StatusDot lineDot = new StatusDot();
+        StatusDot tabDot = new StatusDot();
+        state.addListener((o, a, b) -> {
+            lineDot.setState(b);
+            tabDot.setState(b);
+        });
+        setGraphic(tabDot);
+        Label hwmSep = new Label("·");
+        hwmSep.visibleProperty().bind(hwm.textProperty().isNotEmpty());
+        hwmSep.managedProperty().bind(hwmSep.visibleProperty());
+        hwm.managedProperty().bind(hwmSep.visibleProperty());
+        HBox statusLine = new HBox(6, lineDot, status, new Label("·"), rate, new Label("·"), dropped,
+                hwmSep, hwm);
+        statusLine.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        statusLine.getStyleClass().add("status-line");
+        statusLine.setPadding(new Insets(0, 8, 0, 8));
+
+        VBox root = new VBox(10, bar, center, statusLine);
+        root.setPadding(new Insets(10, 0, 0, 0));
         VBox.setVgrow(center, Priority.ALWAYS);
-        setContent(root);
+        // temporary until MainView hosts the panel in its own column
+        HBox withPanel = new HBox(10, root, panel);
+        HBox.setHgrow(root, Priority.ALWAYS);
+        setContent(withPanel);
+    }
+
+    private static VBox titled(String title, Node content) {
+        Label l = new Label(title);
+        l.getStyleClass().add("section-title");
+        VBox box = new VBox(6, l, content);
+        box.getStyleClass().add("surface");
+        VBox.setVgrow(content, Priority.ALWAYS);
+        return box;
+    }
+
+    private void showConnectLabel(boolean connected) {
+        connect.setText(connected ? "Disconnect" : "Connect");
+        connect.setGraphic(new FontIcon(connected ? Material2AL.LINK_OFF : Material2AL.LINK));
     }
 
     private String endpointPrefix() {
@@ -210,14 +263,28 @@ final class ConnectionTab extends Tab {
         TableColumn<CapturedMessage, String> size = new TableColumn<>("Size");
         size.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().payloadSize() + " B"));
         time.setPrefWidth(110);
+        time.setMinWidth(105);
+        size.setMinWidth(70);
         topic.setPrefWidth(150);
         type.setPrefWidth(420);
         size.setPrefWidth(80);
         // sorting would reorder rows under the selection restore, which matches rows by position
         List.of(time, topic, type, size).forEach(c -> c.setSortable(false));
         table.getColumns().addAll(List.of(time, topic, type, size));
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         table.setItems(items);
         table.setPlaceholder(new Label("No messages"));
+        table.setRowFactory(v -> new TableRow<>() {
+            @Override
+            protected void updateItem(CapturedMessage m, boolean empty) {
+                super.updateItem(m, empty);
+                boolean failed = !empty && m != null && m.result() instanceof DecodeResult.Failed;
+                getStyleClass().remove("failed-row");
+                if (failed) {
+                    getStyleClass().add("failed-row");
+                }
+            }
+        });
         table.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> {
             if (!restoring) {
                 showDetail(b);
@@ -238,6 +305,7 @@ final class ConnectionTab extends Tab {
         // connect() builds the decoders and may run protoc: keep it off the FX thread
         connect.setDisable(true);
         connect.setText("Connecting...");
+        state.set(ConnectionState.CONNECTING);
         Background.run(() -> {
             Throwable failure = null;
             try {
@@ -254,8 +322,9 @@ final class ConnectionTab extends Tab {
         connect.setDisable(false);
         if (disposed || failure != null) {
             c.close();
-            connect.setText("Connect");
+            showConnectLabel(false);
             connect.setSelected(false);
+            state.set(ConnectionState.IDLE);
             if (failure instanceof SchemaException) {
                 error("Schema problem", failure.getMessage());
             } else if (failure != null) {
@@ -265,7 +334,8 @@ final class ConnectionTab extends Tab {
         }
         controller = c;
         applyFilter();
-        connect.setText("Disconnect");
+        showConnectLabel(true);
+        state.set(ConnectionState.CONNECTED);
         bindings.setEditable(false);
         protocol.setDisable(true);
         host.setDisable(true);
@@ -280,8 +350,9 @@ final class ConnectionTab extends Tab {
             controller.close();
             controller = null;
         }
-        connect.setText("Connect");
+        showConnectLabel(false);
         connect.setSelected(false);
+        state.set(ConnectionState.IDLE);
         pause.setSelected(false);
         bindings.setEditable(true);
         protocol.setDisable(false);
@@ -320,6 +391,7 @@ final class ConnectionTab extends Tab {
         ViewSnapshot v = controller.view();
         rate.setText(String.format("%,.0f msg/s", v.ratePerSecond()));
         dropped.setText("dropped: " + v.dropped());
+        state.set(ConnectionState.of(v));
         String err = v.sessionInfo().get("error");
         status.setText(err == null ? v.status() : "error: " + err);
         String h = v.sessionInfo().get("RCVHWM");
@@ -438,6 +510,23 @@ final class ConnectionTab extends Tab {
         a.setTitle(title);
         a.setHeaderText(title);
         a.showAndWait();
+    }
+
+    ReadOnlyObjectProperty<ConnectionState> stateProperty() {
+        return state;
+    }
+
+    ConnectionPanel panel() {
+        return panel;
+    }
+
+    BooleanProperty panelCollapsedProperty() {
+        return panelCollapsed;
+    }
+
+    /** Name the connection is saved under; null until it is saved. */
+    String connectionName() {
+        return name;
     }
 
     /** Stops the refresh timer and closes the socket. Safe to call more than once. */
