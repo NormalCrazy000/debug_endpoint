@@ -1,6 +1,223 @@
+/*
+ * "Blu tecnico" dark theme, on top of AtlantaFX PrimerDark (set as the user-agent stylesheet).
+ * Palette: background #111418, surface 1 #1b2026, surface 2 #262c35, on-surface #e1e2e8, muted #8d929c,
+ * accent #9ecaff, on-accent #003258, selection #2b3e56, error #f2b8b5, connected #7fd99a, idle #5a5f70.
+ */
+
+.root {
+    -color-bg-default: #111418;
+    -color-bg-subtle: #1b2026;
+    -color-bg-overlay: #1b2026;
+    -color-bg-inset: #111418;
+    -color-fg-default: #e1e2e8;
+    -color-fg-muted: #8d929c;
+    -color-fg-subtle: #8d929c;
+    -color-border-default: #262c35;
+    -color-border-muted: #1b2026;
+    -color-border-subtle: #1b2026;
+    -color-base-6: #2b3e56;
+    -color-accent-fg: #9ecaff;
+    -color-accent-emphasis: #9ecaff;
+    -color-accent-muted: #2b3e56;
+    -color-accent-subtle: #2b3e56;
+    -color-danger-fg: #f2b8b5;
+    -color-success-fg: #7fd99a;
+    -fx-background-color: #111418;
+}
+
+/* ---------- shapes: pills ---------- */
+
+.button, .toggle-button, .menu-button, .split-menu-button {
+    -color-button-bg: #262c35;
+    -color-button-border: #262c35;
+    -color-button-bg-hover: #2f3641;
+    -color-button-bg-pressed: #2b3e56;
+    -color-button-border-pressed: #2b3e56;
+    -fx-background-radius: 10em;
+    -fx-border-radius: 10em;
+    -fx-padding: 7px 14px 7px 14px;
+}
+
+.toggle-button:selected {
+    -color-button-bg: #2b3e56;
+    -color-button-border: #2b3e56;
+}
+
+.text-input, .combo-box-base, .choice-box, .spinner {
+    -color-input-bg: #262c35;
+    -color-input-border: #262c35;
+    -fx-background-color: -color-input-border, -color-input-bg;
+    -fx-background-radius: 10em;
+    -fx-border-radius: 10em;
+}
+
+.text-area {
+    -fx-background-radius: 14px;
+    -fx-border-radius: 14px;
+}
+
+.combo-box-base > .text-field, .spinner > .text-field {
+    -fx-background-radius: 10em;
+}
+
+.context-menu, .combo-box-popup > .list-view, .tooltip {
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+}
+
+.scroll-bar > .thumb {
+    -fx-background-radius: 10em;
+}
+
+/* primary action: accent fill */
+.button.primary, .toggle-button.primary {
+    -color-button-bg: #9ecaff;
+    -color-button-border: #9ecaff;
+    -color-button-fg: #003258;
+    -color-button-bg-hover: #b5d6ff;
+    -color-button-fg-hover: #003258;
+    -color-button-bg-focused: #9ecaff;
+    -color-button-fg-focused: #003258;
+    -color-button-bg-pressed: #7fb6f5;
+    -color-button-fg-pressed: #003258;
+    -fx-font-weight: bold;
+}
+
+.toggle-button.primary:selected {
+    -color-button-bg: #262c35;
+    -color-button-border: #262c35;
+    -color-button-fg: #e1e2e8;
+}
+
+.icon-button {
+    -fx-padding: 6px;
+    -color-button-bg: transparent;
+    -color-button-border: transparent;
+}
+
+/* ---------- surfaces ---------- */
+
+.surface {
+    -fx-background-color: #1b2026;
+    -fx-background-radius: 18px;
+    -fx-padding: 10px 12px 10px 12px;
+}
+
+.surface-2 {
+    -fx-background-color: #262c35;
+    -fx-background-radius: 14px;
+}
+
+.section-title {
+    -fx-text-fill: #8d929c;
+    -fx-font-size: 0.8em;
+    -fx-font-weight: bold;
+}
+
+.muted {
+    -fx-text-fill: #8d929c;
+}
+
+.chip {
+    -fx-background-color: #262c35;
+    -fx-background-radius: 8px;
+    -fx-padding: 1px 7px 1px 7px;
+    -fx-text-fill: #8d929c;
+    -fx-font-size: 0.8em;
+}
+
+/* lists, table, tree: no borders, rounded selection on the surface color */
+.list-view, .table-view, .tree-view {
+    -color-cell-bg: #1b2026;
+    -color-cell-bg-odd: #1b2026;
+    -color-cell-bg-selected: #2b3e56;
+    -color-cell-bg-selected-focused: #2b3e56;
+    -color-cell-border: transparent;
+    -color-header-bg: #1b2026;
+    -color-header-fg: #8d929c;
+    -fx-background-color: #1b2026;
+    -fx-border-width: 0;
+}
+
+.list-cell, .table-row-cell, .tree-cell {
+    -fx-background-radius: 12px;
+}
+
+.table-view .table-row-cell {
+    -fx-cell-size: 28px;
+}
+
+.text-area.hex, .text-area.hex .content {
+    -fx-background-color: #1b2026;
+}
+
+.split-pane {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.split-pane > .split-pane-divider {
+    -fx-background-color: transparent;
+    -fx-padding: 0 4px 0 4px;
+}
+
+.tab-pane > .tab-header-area,
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: transparent;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab {
+    -fx-background-radius: 12px 12px 0 0;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected {
+    -fx-background-color: #1b2026;
+}
+
+/* ---------- connection panel ---------- */
+
+.binding-card {
+    -fx-background-color: #262c35;
+    -fx-background-radius: 14px;
+    -fx-padding: 8px;
+    -fx-spacing: 6px;
+}
+
+.binding-card .text-input, .binding-card .combo-box-base {
+    -color-input-bg: #1b2026;
+    -color-input-border: #1b2026;
+}
+
+/* ---------- status ---------- */
+
+.dot {
+    -fx-stroke: transparent;
+}
+
+.dot-idle { -fx-fill: #5a5f70; }
+.dot-connecting { -fx-fill: #9ecaff; }
+.dot-connected { -fx-fill: #7fd99a; }
+.dot-error { -fx-fill: #f2b8b5; }
+
+.status-line, .status-line .label {
+    -fx-text-fill: #8d929c;
+    -fx-font-size: 0.9em;
+}
+
+.table-row-cell.failed-row .text {
+    -fx-fill: #f2b8b5;
+}
+
+.placeholder {
+    -fx-text-fill: #8d929c;
+}
+
+/* ---------- kept from before ---------- */
+
 .text-field.invalid {
-    -fx-border-color: #d32f2f;
-    -fx-border-width: 2;
+    -color-input-border: #f2b8b5;
+    -fx-background-color: #f2b8b5, -color-input-bg;
+    -fx-background-insets: 0, 2px;
 }
 
 .hex, .hex .content {

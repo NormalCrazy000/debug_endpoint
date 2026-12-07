@@ -106,7 +106,7 @@ final class Sidebar extends VBox {
         }
         Optional<String> format = ConnectionForm.formatForFileName(file.getName());
         if (format.isEmpty()) {
-            new Alert(Alert.AlertType.ERROR, "Unsupported schema file: " + file.getName()).showAndWait();
+            Theme.style(new Alert(Alert.AlertType.ERROR, "Unsupported schema file: " + file.getName())).showAndWait();
             return;
         }
         Optional<String> name = SchemaNaming.nameFor(file.toPath(), schemaLibrary.list());

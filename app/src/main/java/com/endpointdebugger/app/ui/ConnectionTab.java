@@ -414,7 +414,7 @@ final class ConnectionTab extends Tab {
     }
 
     private void save() {
-        TextInputDialog dialog = new TextInputDialog(name == null ? "" : name);
+        TextInputDialog dialog = Theme.style(new TextInputDialog(name == null ? "" : name));
         dialog.setTitle("Save connection");
         dialog.setHeaderText(null);
         dialog.setContentText("Name:");
@@ -434,7 +434,7 @@ final class ConnectionTab extends Tab {
     }
 
     private static void error(String title, String message) {
-        Alert a = new Alert(Alert.AlertType.ERROR, message);
+        Alert a = Theme.style(new Alert(Alert.AlertType.ERROR, message));
         a.setTitle(title);
         a.setHeaderText(title);
         a.showAndWait();

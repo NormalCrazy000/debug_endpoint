@@ -11,6 +11,9 @@ javafx {
 
 dependencies {
     implementation(project(":core"))
+    implementation(libs.atlantafx.base)
+    implementation(libs.ikonli.javafx)
+    implementation(libs.ikonli.material2)
     runtimeOnly(project(":decoder-sbe"))
     runtimeOnly(project(":decoder-protobuf"))
     runtimeOnly(project(":protocol-zeromq"))
