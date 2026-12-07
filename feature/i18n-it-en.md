@@ -40,4 +40,4 @@ user picks the language from a selector in the sidebar, and the choice is saved 
 - [x] 4. Language selector at the bottom of the sidebar, which saves the choice and shows the restart label → verify: a test
   of the logic deciding whether the label appears (choice ≠ current language); manual check: change language, restart,
   see the new language.
-- [ ] 5. README: how to change language → verify: reread the section.
+- [x] 5. README: how to change language → verify: reread the section.

@@ -12,7 +12,7 @@ Running outside Gradle (from an IDE or plain `java`) needs `--add-exports=java.b
 ./gradlew :app:run
 ```
 
-Saved connections and the schema library are stored in `~/.endpoint-debugger/` (`connections.json`, `schemas.json`). The library stores schema paths, not copies.
+Saved connections, the schema library and the settings are stored in `~/.endpoint-debugger/` (`connections.json`, `schemas.json`, `settings.json`). The library stores schema paths, not copies.
 
 ## Testing the app
 
@@ -33,6 +33,7 @@ The window has three columns: saved connections and schemas on the left, the ope
 5. **Filter** in the search field above the table, for example `symbol = EURUSD` or `quantity > 300000 AND side = BUY`. The operators are `=`, `!=`, `contains`, `>` and `<`, joined with `AND`. An invalid expression turns the field red (hover for the message) and keeps the previous rows.
 6. **Pause and Clear.** `Pause` freezes the rows while receiving continues; `Clear` empties the list.
 7. **Save.** `Save` stores the connection. Click it in the sidebar to open it; if it is already open, its tab comes to the front.
+8. **Language.** The UI is in Italian or English. On first start it follows the system language: Italian if the system is in Italian, English otherwise. To change it, pick `Italiano` or `English` in the selector at the bottom of the left column. The choice is saved and takes effect the next time the app starts; until then a note under the selector says so. Technical terms (topic, schema, msg/s…) and the errors reported by the decoders and the protocol stay in English.
 
 ## For development
 
