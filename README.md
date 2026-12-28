@@ -102,7 +102,6 @@ These go beyond the manual test and use the demo publisher:
 
 [OSV-Scanner](https://google.github.io/osv-scanner/) and [Trivy](https://trivy.dev) look for known vulnerabilities in the dependencies. They only report: whether to update is your decision.
 
-- **On every commit**, on your computer: a warning, the commit goes on. Enable it once per clone with `git config core.hooksPath .githooks`.
 - **On every push and every day**, on GitHub: the check turns red for any vulnerability.
 - **By hand**: `scripts/vuln_scan.sh`, or `scripts/vuln_scan.sh --gradle` for the libraries that Gradle resolves (slower).
 
