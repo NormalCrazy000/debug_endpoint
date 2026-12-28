@@ -98,6 +98,18 @@ These go beyond the manual test and use the demo publisher:
   - the UI should stay responsive;
   - received should be about the publisher's sent count (dropped is a subset of received).
 
+## Vulnerability checks
+
+[OSV-Scanner](https://google.github.io/osv-scanner/) and [Trivy](https://trivy.dev) look for known vulnerabilities in the dependencies. They only report: whether to update is your decision.
+
+- **On every commit**, on your computer: a warning, the commit goes on. Enable it once per clone with `git config core.hooksPath .githooks`.
+- **On every push and every day**, on GitHub: the check turns red for any vulnerability.
+- **By hand**: `scripts/vuln_scan.sh`, or `scripts/vuln_scan.sh --gradle` for the libraries that Gradle resolves (slower).
+
+New versions wait: Dependabot proposes them only when they are at least 7 days old. Its security updates do not wait, if they are enabled in the repository settings.
+
+To accept a vulnerability, list it in `osv-scanner.toml` and in `.trivyignore.yaml`, with the reason and an expiry date.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
